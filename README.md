@@ -12,6 +12,10 @@ together**. That is the only thing this repository holds.
 ./bootstrap.sh ~/scratch/be # clone all nine at those exact commits
 ```
 
+`bootstrap.sh` was last run end to end on 2026-11-10: **nine of nine** cloned and
+checked out at the pinned SHAs, 194 MB. If a component is missing or a SHA is not in
+its remote, it stops rather than falling back to the branch tip.
+
 ## Why a manifest and not submodules
 
 Submodules answer the same question and cost more: detached HEADs, a pointer-bump
@@ -76,9 +80,6 @@ the question that previously had no answer anywhere.
 
 ## Known gaps, recorded rather than hidden
 
-- **`screenfit` is not pushed yet.** Its SHA here is a local commit. Until the remote
-  exists, `bootstrap.sh` will fail on it, by design — a manifest that silently skips a
-  component is worse than one that stops.
 - **`2025_jan` has uncommitted work** — nine modified files under `R/` and `man/`,
   plus untracked paths. `verify.sh` flags it `+dirty`, which means its SHA does not
   fully describe that working tree.
