@@ -1,0 +1,93 @@
+# base_editor_manifest
+
+Which commit of which repository the base-editor manuscript was built from.
+
+Nine components live in nine repositories. They are all on GitHub and each has its
+own history — what did not exist until now is any record of **which versions go
+together**. That is the only thing this repository holds.
+
+```sh
+./verify.sh                 # do the working copies match the manifest?
+./verify.sh --update        # record where they actually are
+./bootstrap.sh ~/scratch/be # clone all nine at those exact commits
+```
+
+## Why a manifest and not submodules
+
+Submodules answer the same question and cost more: detached HEADs, a pointer-bump
+commit in here every time any of nine repos moves, and `--recursive` that people
+forget. `2025_jan` already carries `plate_quant` as a submodule and the dirty-submodule
+cleanup was its own small project.
+
+A monorepo is worse again — the components have genuinely different lifecycles, and
+`ampliconParser` is not ours to absorb.
+
+This is the pattern already used inside the tree, made global: `ms_final5` vendors
+`yeastannot` and `yeastedit` at pinned SHAs, and `screenprep` pins `ampliconParser` in
+its `DESCRIPTION`.
+
+## The chain
+
+```
+   FASTQ  (hoffman2: bcls20, bcls22, bcls25 — not in any repo)
+     │
+     │  screenprep          flash2 merge → regex parse → starcode → tally
+     ▼
+   .R1.fst, .tally.qs       ~136 GB, on disk only
+     │
+     │  screenfit           fepois(value ~ t, offset = off), HC3 sandwich,
+     ▼                      then inverse-variance meta across the two screens
+   per-guide estimate + std.error
+     │
+     │  2025_jan            caches, annotation, the exploratory tree
+     ▼
+   data/cache/*.qs
+     │
+     │  ms_final5/freeze/   crosses the boundary once
+     ▼
+   data/frozen/             18 files, 189 MB — ships with the paper
+     │
+     │  ms_final5           65 analysis scripts → figures → workbook → knit
+     ▼
+   manuscript
+```
+
+Off to one side, feeding in rather than following on:
+
+- **crisprDesigner** designs the guide/repair-template array the screens use. It does
+  not consume screen data. *(`yeastedit` consumes the designed array and recomputes
+  the variants actually installed — it does not design anything.)*
+- **yeastannot** and **yeastedit** are called by namespace from `ms_final5`, which
+  also vendors both under `packages/` at the SHAs listed here.
+- **plate-quant** does the colony red/white classification behind figure 3B.
+
+## What this does not pin
+
+**Code only.** Three things a clone will not give you:
+
+| | where |
+|---|---|
+| FASTQs | hoffman2 — `/data0/yeast/shen/bcls{20,22,25}/out/` |
+| read-level `.R1.fst`, tallies | ~136 GB, local disks, see `screenprep/data/README.md` |
+| `ms_final5/data/frozen/` | 189 MB, distributed alongside the manuscript |
+
+So `bootstrap.sh` reproduces the *code*, not a run. It answers "which code", which is
+the question that previously had no answer anywhere.
+
+## Known gaps, recorded rather than hidden
+
+- **`screenfit` is not pushed yet.** Its SHA here is a local commit. Until the remote
+  exists, `bootstrap.sh` will fail on it, by design — a manifest that silently skips a
+  component is worse than one that stops.
+- **`2025_jan` has uncommitted work** — nine modified files under `R/` and `man/`,
+  plus untracked paths. `verify.sh` flags it `+dirty`, which means its SHA does not
+  fully describe that working tree.
+- **`crisprDesigner` cannot currently rebuild the array it designed.**
+  `inst/original_scripts/crisprBEditorDesigner.R:335` writes `BE_array_101624.qs`;
+  the packaged rewrite, `inst/scripts/design_base_editor_arrays.R`, stops at the
+  filtered CBE/ABE tables and never assembles the final array.
+- **`screenprep`'s 081626 config is `verified: false`** — its starcode parameters were
+  carried over from sibling batches, not recorded. And `verify_batch()` has never run
+  for any batch, because that needs the FASTQs.
+- **`ampliconParser` is external.** Pinned by SHA in `screenprep/DESCRIPTION`; a
+  public repo that is not under our control.
