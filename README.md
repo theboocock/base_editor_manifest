@@ -3,14 +3,30 @@
 Which commit of which repository the base-editor manuscript was built from.
 
 Nine components live in nine repositories. They are all on GitHub and each has its
-own history — what did not exist until now is any record of **which versions go
-together**. That is the only thing this repository holds.
+own history. This repository holds the two things none of them can: **which versions
+go together**, and **the build that combines them** into the manuscript's main table.
 
 ```sh
 ./verify.sh                 # do the working copies match the manifest?
 ./verify.sh --update        # record where they actually are
 ./bootstrap.sh ~/scratch/be # clone all nine at those exact commits
+make main CACHE_TAG=<tag>   # design arm + join -> build/out/cbe_df.qs
 ```
+
+## The build (`build/`)
+
+Two drivers, run from the pinned working copies:
+
+| step | script | what it makes |
+|---|---|---|
+| design arm | `build/01_design_arm.R` | guide array → installed variant (`yeastedit`) → annotation (`yeastannot`): `cbe_full_export.qs` |
+| join | `build/02_callset.R` | design arm × screen fits (`screenfit`'s meta): `cbe_df.qs` |
+
+`ms_final5/freeze/01` freezes the paper's tables from `build/out/`. The other scripts in
+`build/` are the checks that compared this build against the 2025_jan one when the
+packages were split. `build/links.sh` makes the per-machine symlinks the packages still
+need into 2025_jan's `data/` and `results/`. Set `CACHE_TAG` on any run that must not
+reuse variant-level caches built by other code (see `build/_common.R`).
 
 `bootstrap.sh` was last run end to end on 2026-11-10: **nine of nine** cloned and
 checked out at the pinned SHAs, 194 MB. If a component is missing or a SHA is not in
@@ -90,5 +106,7 @@ the question that previously had no answer anywhere.
 - **`screenprep`'s 081626 config is `verified: false`** — its starcode parameters were
   carried over from sibling batches, not recorded. And `verify_batch()` has never run
   for any batch, because that needs the FASTQs.
-- **`ampliconParser` is external.** Pinned by SHA in `screenprep/DESCRIPTION`; a
-  public repo that is not under our control.
+- **`ampliconParser` is Josh Bloom's.** It is used from a private fork,
+  `theboocock/ampliconParser`, branch `be-manuscript` at the pinned SHA, and pinned in
+  `screenprep/DESCRIPTION` too. The fork is not checked out here, so `verify.sh` does not
+  check it.
