@@ -30,10 +30,14 @@ locate() {
 
 drift=0
 tmp="$(mktemp)"
-while IFS=$'\t' read -r order name url ref commit role; do
-  if [[ "$order" =~ ^#|^$ ]]; then
-    printf '%s\n' "$order" >> "$tmp"; continue
+while IFS= read -r line; do
+  ## Comments and blank lines are copied WHOLE. Splitting them on tabs first kept only
+  ## the first field, so --update cut the column header "# order<TAB>name<TAB>..." down
+  ## to "# order".
+  if [[ "$line" =~ ^#|^$ ]]; then
+    printf '%s\n' "$line" >> "$tmp"; continue
   fi
+  IFS=$'\t' read -r order name url ref commit role <<< "$line"
 
   dir="$(locate "$name")"
   if [[ -z "$dir" ]]; then
