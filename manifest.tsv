@@ -4,7 +4,7 @@
 # order	name	url	ref	commit	role
 1	crisprDesigner	git@github.com:theboocock/crisprDesigner.git	custom-sequence-design	a4fb6910265ee8316ba448d4527b1a352b977421	designs the guide/repair-template array
 2	ampliconParser	git@github.com:theboocock/ampliconParser.git	be-manuscript	a6eb3d325a051d2a9e91ea0d0344beb5716446f5	read parsing, barcode error correction (Josh Bloom's; private fork)
-3	screenprep	git@github.com:theboocock/screenprep.git	master	de14584399e512af89bfeadd0dee9cd4ef8ad78d	FASTQ -> .R1.fst -> tallies, per batch
+3	screenprep	git@github.com:theboocock/screenprep.git	master	c5db44917637b3607dfbae6d1caf68d884f3d144	FASTQ -> .R1.fst -> tallies, per batch
 4	screenfit	git@github.com:theboocock/screenfit.git	master	71906a348592dd66e3dc52a25abded4dd9e5935f	the count model: fepois + HC3, and the meta-analysis
 5	yeastannot	git@github.com:theboocock/yeastannot.git	main	1d8dc8fa78956d1ef00e8bbd0494e81bd53521e8	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
 6	yeastedit	git@github.com:theboocock/yeastedit.git	main	d4e3bce16f170be122c276f8fa9e7a0ff7a92fb0	base-editing mechanism: bystander burden, off-target load
