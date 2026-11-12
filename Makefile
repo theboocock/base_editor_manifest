@@ -1,26 +1,63 @@
 # base_editor_manifest: which commits go together (manifest.tsv), and the build that
-# combines them into the manuscript's main table.
+# combines them into the manuscript.
 #
-#   make verify     working copies match manifest.tsv?
-#   make links      build/data and build/results symlinks into 2025_jan (per machine)
-#   make design     design arm  -> build/out/cbe_full_export.qs   (hours on a fresh cache)
-#   make callset    design x screen fits -> build/out/cbe_df.qs
-#   make main       design, then callset
+#   make verify         working copies match manifest.tsv?
+#   make screen         screen arm: counts -> per-guide fits + meta    (screenfit, ~40 min)
+#   make design         design arm: array -> variants -> annotation    (build/, 25 min fresh)
+#   make callset        the join: design x screen -> build/out/cbe_df.qs
+#   make main           design, then callset
+#   make manuscript     ms_final5 (freeze from build/out, then run_all)
+#   make status         what is built, and how old
+#   make verify-design  the full design arm, column by column, against 2025_jan's export
+#   make crispr-scores  published on-target scores; re-run only when the guide universe changes
+#
+# TWO ARMS, NOT A CHAIN. Annotation does not depend on the screen, and the screen does
+# not depend on annotation; they meet at the join, which is why
+# derive_cbe_tables_from_full() takes one argument from each:
+#
+#     array design --> yeastedit --> yeastannot --+
+#                      guide->variant  annotate   |
+#                                              JOIN --> cbe_df --> ms_final5
+#                                                 |
+#     FASTQ --> screenprep --> screenfit ---------+
+#              (ampliconParser)  counts->fits
+#
+# They have different rebuild triggers: the design arm when the GUIDE UNIVERSE changes,
+# the screen arm when you refit.
 #
 # CACHE_TAG=<tag> scopes yeastannot/yeastedit's variant-level caches to their own
 # directory (see build/_common.R): set it for any run that must not reuse caches built
-# by other code. NTHREADS sets data.table threads for the design arm.
+# by other code. All component paths are siblings of this repository.
+ROOT      := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+DATA_ROOT ?= $(ROOT)/2025_jan
 CACHE_TAG ?=
 NTHREADS  ?= 16
-R := Rscript --vanilla
+R         := Rscript --vanilla
+export SCREENFIT_DATA_ROOT = $(DATA_ROOT)
 
-.PHONY: verify links design callset main
+.PHONY: verify links screen design callset main manuscript status verify-design crispr-scores clean-callset
 verify:
 	./verify.sh
 links:
 	build/links.sh
+screen:
+	$(MAKE) -C $(ROOT)/screenfit rguides
+	$(MAKE) -C $(ROOT)/screenfit screen_121725 NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit screen_042326 NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit meta
+	$(MAKE) -C $(ROOT)/screenfit verify
 design: links
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/01_design_arm.R --nthreads $(NTHREADS)
 callset:
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/02_callset.R
 main: design callset
+manuscript:
+	cd $(ROOT)/ms_final5 && $(R) freeze/01_session_tables.R && $(R) run_all.R
+status:
+	@$(R) build/status.R
+verify-design:
+	$(R) build/07_compare_full.R
+crispr-scores:
+	$(R) $(ROOT)/yeastedit/tools/crispr_tool_scores/01_build_scores.R
+clean-callset:
+	rm -f build/out/cbe_df.qs
