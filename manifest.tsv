@@ -4,10 +4,10 @@
 # order	name	url	ref	commit	role
 1	crisprDesigner	git@github.com:theboocock/crisprDesigner.git	custom-sequence-design	a4fb6910265ee8316ba448d4527b1a352b977421	designs the guide/repair-template array
 2	ampliconParser	git@github.com:theboocock/ampliconParser.git	be-manuscript	a6eb3d325a051d2a9e91ea0d0344beb5716446f5	read parsing, barcode error correction (Josh Bloom's; private fork)
-3	screenprep	git@github.com:theboocock/screenprep.git	master	fc044d8ddcce89310c59cddd6edd29de71cf98fa	FASTQ -> .R1.fst -> tallies, per batch
-4	screenfit	git@github.com:theboocock/screenfit.git	master	b3cc9fb95903b8f05974dd10011fac7175c66d56	the count model: fepois + HC3, and the meta-analysis
-5	yeastannot	git@github.com:theboocock/yeastannot.git	main	4312254f5ae22c9ac093143904764c2cfc00fd9a	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
-6	yeastedit	git@github.com:theboocock/yeastedit.git	main	47ade46224ddf5bdb340648ab7dc476a794de5e2	base-editing mechanism: bystander burden, off-target load
-7	plate-quant	git@github.com:theboocock/plate-quant.git	master	61ef2d5903a9bbb79e968f393761f5ecd672bbf3	colony segmentation and red/white classification
-8	2025_jan	git@github.com:theboocock/base_editor_analysis_2026.git	manuscript-raw	5a4449eb4f5b1f50460c2e6bada0976f514459ea	the pipeline repo: caches, exploratory analysis, the frozen tier's source
-9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	705446ce4e0377fb6956da081b332f01ccf02cf1	the manuscript tree: 65 analysis scripts, figures, the knit
+3	screenprep	git@github.com:theboocock/screenprep.git	master	de14584399e512af89bfeadd0dee9cd4ef8ad78d	FASTQ -> .R1.fst -> tallies, per batch
+4	screenfit	git@github.com:theboocock/screenfit.git	master	71906a348592dd66e3dc52a25abded4dd9e5935f	the count model: fepois + HC3, and the meta-analysis
+5	yeastannot	git@github.com:theboocock/yeastannot.git	main	1d8dc8fa78956d1ef00e8bbd0494e81bd53521e8	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
+6	yeastedit	git@github.com:theboocock/yeastedit.git	main	d4e3bce16f170be122c276f8fa9e7a0ff7a92fb0	base-editing mechanism: bystander burden, off-target load
+7	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
+8	2025_jan	git@github.com:theboocock/base_editor_analysis_2026.git	manuscript-raw	d712b883b3006b2be732875125e0d9d3d86a865a	the pipeline repo: caches, exploratory analysis, the frozen tier's source
+9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	ae28d36028364a0eff3cb6f9164dedb866a2a36f	the manuscript tree: 65 analysis scripts, figures, the knit
