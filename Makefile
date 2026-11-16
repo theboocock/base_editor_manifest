@@ -2,11 +2,11 @@
 # combines them into the manuscript.
 #
 #   make verify         working copies match manifest.tsv?
-#   make screen         screen arm: counts -> per-guide fits + meta    (screenfit, ~40 min)
+#   make screen         screen arm: tallies -> longdata -> fits + meta + glucose arm (screenfit)
 #   make design         design arm: array -> variants -> annotation    (build/, 25 min fresh)
 #   make callset        the join: design x screen -> build/out/cbe_df.qs
 #   make main           design, then callset
-#   make manuscript     ms_final5 (freeze from build/out, then run_all)
+#   make manuscript     ms_final5 (every freeze script, then run_all)
 #   make status         what is built, and how old
 #   make verify-design  the full design arm, column by column, against 2025_jan's export
 #   make crispr-scores  published on-target scores; re-run only when the guide universe changes
@@ -42,9 +42,11 @@ links:
 	build/links.sh
 screen:
 	$(MAKE) -C $(ROOT)/screenfit rguides
-	$(MAKE) -C $(ROOT)/screenfit screen_121725 NTHREADS=$(NTHREADS)
-	$(MAKE) -C $(ROOT)/screenfit screen_042326 NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit longdata_121725 longdata_042326
+	$(MAKE) -C $(ROOT)/screenfit screen_121725 LONGDATA_FROM=results NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit screen_042326 LONGDATA_FROM=results NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit meta
+	$(MAKE) -C $(ROOT)/screenfit glu_unfiltered NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit verify
 design: links
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/01_design_arm.R --nthreads $(NTHREADS)
@@ -52,7 +54,7 @@ callset:
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/02_callset.R
 main: design callset
 manuscript:
-	cd $(ROOT)/ms_final5 && $(R) freeze/01_session_tables.R && $(R) run_all.R
+	cd $(ROOT)/ms_final5 && $(R) freeze/00_freeze_all.R && $(R) run_all.R
 status:
 	@$(R) build/status.R
 verify-design:
