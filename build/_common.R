@@ -98,6 +98,20 @@ cache_dir_for <- function(pkg) {
     src <- file.path(base, f); dst <- file.path(d, f)
     if (file.exists(src) && !file.exists(dst)) file.symlink(src, dst)
   }
+  ## yeastedit's reference caches are inputs to this build, not outputs of it. A
+  ## missing one used to surface only as a warning mid-run ("bystander cache missing
+  ## ... skipping the join") and the build wrote a cbe_df without those columns --
+  ## which ms_final5's 06_syn_nonsyn_robustness.R would read, by grep(), as zero
+  ## bystanders everywhere. A clean checkout has none (data/ is gitignored): link them
+  ## in from a working copy's cache. Stop here rather than build a smaller table.
+  if (pkg == "yeastedit") {
+    miss <- REFERENCE_CACHES[[pkg]][!file.exists(file.path(d, REFERENCE_CACHES[[pkg]]))]
+    if (length(miss))
+      stop("[build] yeastedit reference cache(s) missing from ", base, ": ",
+           paste(miss, collapse = ", "),
+           "\n  these are inputs to make main, not built by it: link them in from a ",
+           "working copy's yeastedit/data/cache", call. = FALSE)
+  }
   d
 }
 options(yeastannot.cache_dir = cache_dir_for("yeastannot"),
