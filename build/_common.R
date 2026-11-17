@@ -86,8 +86,10 @@ REFERENCE_CACHES <- list(
   ## symlink to the shipped copy: OSpred comes from an external model and
   ## load_ospred_scores() has no build path, so it is upstream data on the same
   ## footing as the data/ tree, not something this build regenerates.
-  yeastedit  = c("bystander_consequences.qs", "crispr_tool_scores.csv",
-                 "guide_efficiency_flags.csv", "ospred_scores.qs")
+  ## guide_efficiency_flags.csv is not here: build/00_guide_efficiency.R builds it into
+  ## the tagged cache (2026-11-16).
+  ## bystander_consequences.qs is built by 01_design_arm.R (2026-11-16).
+  yeastedit  = c("crispr_tool_scores.csv", "ospred_scores.qs")
 )
 cache_dir_for <- function(pkg) {
   base <- file.path(P, pkg, "data", "cache")

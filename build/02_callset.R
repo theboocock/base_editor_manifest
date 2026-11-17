@@ -15,8 +15,9 @@ source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE)
 FULL <- file.path(OUT, "cbe_full_export.qs")
 META <- file.path(P, "screenfit", "results", "meta", "CBE_screen_meta.qs")
 RGL  <- file.path(P, "screenfit", "results", "rguides_only.csv")
-for (f in c(FULL, META, RGL))
-  if (!file.exists(f)) stop("missing input: ", f, "\n  run `make design` and `make screen` first", call. = FALSE)
+GDR  <- file.path(OUT, "guide_depletion_raw.qs")       # build/00_guide_efficiency.R
+for (f in c(FULL, META, RGL, GDR))
+  if (!file.exists(f)) stop("missing input: ", f, "\n  run `make screen` and `make design` first", call. = FALSE)
 
 say("loading design arm: %s", basename(FULL));  full <- rq(FULL)
 say("loading screen arm: %s", basename(META));  meta <- as.data.table(rq(META))
@@ -24,8 +25,9 @@ say("loading screen arm: %s", basename(META));  meta <- as.data.table(rq(META))
 ## rebuild the two annotation columns the join needs
 rg <- fread(RGL)$guide
 meta[, is_rguide := guide %chin% rg]
-gd <- rq(file.path(ROOT, "data", "cache", "guide_depletion.qs"))
-gd <- as.data.table(gd)[, .(guide, good_guide)]
+## From this build's guide-efficiency step, not 2025_jan's cache (until 2026-11-16).
+gd_raw <- rq(GDR)
+gd <- as.data.table(gd_raw)[, .(guide, good_guide)]
 meta <- merge(meta, gd, by = "guide", all.x = TRUE)
 ## LEAVE THE UNMATCHED ONES NA. This used to coerce them to FALSE, which was the
 ## only coding-row disagreement left in the callset: 119 rows, every one of them
@@ -42,6 +44,22 @@ cbe_df <- mark_variant_representative(tables$cbe_df)
 
 qs2::qs_save(cbe_df, file.path(OUT, "cbe_df.qs"))
 say("\nwrote %s: %s rows", file.path(OUT, "cbe_df.qs"), format(nrow(cbe_df), big.mark = ","))
+
+## guide_depletion.qs, as 2025_jan's load_data.R made it: the depletion table plus the
+## guide-level prediction columns of the design arm
+## (enrich_guide_depletion_with_predictions(), 2025_jan/R/load_guide_depletion.R).
+## ms_final5/freeze/01 freezes it from here.
+PRED_COLS <- c("guide_efficiency_score", "guide_predicted_efficient", "guide_is_efficient",
+               "forecast_be_score", "OSpred", "spacer_mfe", "guide_pam_mfe",
+               "spacer_scaffold_mfe", "score_rs1", "score_rs3", "score_rater", "rs1", "rs2",
+               "deephf", "azimuth", "crisprscan", "vanderhoff")
+gcols <- intersect(names(full$df), PRED_COLS)
+gscores <- dplyr::distinct(full$df, guide, dplyr::across(dplyr::all_of(gcols)))
+guide_depletion <- dplyr::left_join(dplyr::select(gd_raw, -dplyr::any_of(gcols)),
+                                    gscores, by = "guide")
+qs2::qs_save(guide_depletion, file.path(OUT, "guide_depletion.qs"))
+say("wrote %s: %s rows, %d prediction columns", file.path(OUT, "guide_depletion.qs"),
+    format(nrow(guide_depletion), big.mark = ","), length(gcols))
 
 ## strict comparison against the shipped callset
 ship <- file.path(ROOT, "data", "cache", "cbe_df.qs")

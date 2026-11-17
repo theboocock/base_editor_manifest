@@ -3,7 +3,7 @@
 #
 #   make verify         working copies match manifest.tsv?
 #   make screen         screen arm: tallies -> longdata -> fits + meta + glucose arm (screenfit)
-#   make design         design arm: array -> variants -> annotation    (build/, 25 min fresh)
+#   make design         depletion fit -> efficiency model, then array -> variants -> annotation
 #   make callset        the join: design x screen -> build/out/cbe_df.qs
 #   make main           design, then callset
 #   make manuscript     ms_final5 (every freeze script, then run_all)
@@ -47,8 +47,10 @@ screen:
 	$(MAKE) -C $(ROOT)/screenfit screen_042326 LONGDATA_FROM=results NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit meta
 	$(MAKE) -C $(ROOT)/screenfit glu_unfiltered NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit depletion NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit verify
 design: links
+	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/00_guide_efficiency.R
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/01_design_arm.R --nthreads $(NTHREADS)
 callset:
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/02_callset.R

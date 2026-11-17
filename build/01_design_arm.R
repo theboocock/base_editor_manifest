@@ -46,6 +46,16 @@ say("      %s twist rows | %d rguides | %s targeting | %d randomer rows",
     format(nrow(m$twist_order), big.mark = ","), length(m$rguides),
     format(length(m$targeting_guides), big.mark = ","), nrow(m$randomer_rows))
 
+## Bystander counts are BUILT here since 2026-11-16, not linked from a hand-kept cache.
+## Rebuilt 11-16 against the May 6 cache: the 16 count columns identical on all 482,717
+## targeting guides; the cache's 75 extra rows were randomers the old code simulated
+## on a "chromosome" named rndmer, and none reach a frozen table.
+byst <- ye_cache("bystander_consequences.qs")
+if (!file.exists(byst)) {
+  say("[1b] bystander consequences -> %s", byst)
+  invisible(build_bystander_consequences(path = byst))
+}
+
 say("[2/2] annotate the universe  (force_rebuild = %s)", force)
 full <- load_cbe_full_export(
   cache_path       = file.path(OUT, "cbe_full_export.qs"),
