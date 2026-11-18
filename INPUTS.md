@@ -76,20 +76,20 @@ whenever they are missing.
 | 06 | `results/rnafold_ncrna/ncrna_fold_scores.tsv` | M | `tools/rnafold_ncrna/02_score_ncrna_fold.py` (2025_jan) |
 | 08 | `results/08_plate_imaging/UNG1_KO/colonies_classified.csv` | M | plate-quant (pinned) on the plate images |
 | 10 | `data/foldx/uniprot_orf_map.tsv`, `data/interpro/yeast_uniprot_domains.tsv` | D | UniProt |
-| 04 | `data/cache/offtarget_load.qs` | M | **2025_jan session cache: not built by the manifest** |
-| 04 | `data/cache/cbe_gene_stat_joint_ms3.qs` (the gene-level score table) | M | **2025_jan session cache: not built by the manifest** |
+
+freeze/04's two tables are built since 2026-11-18: `offtarget_load.qs` by `make
+offtarget-load` (`yeastedit/tools/offtarget_load/01_scan.R`; its original July script
+was lost, the scan was reconstructed and checked against the shipped table) and
+`cbe_gene_stat_joint.qs` by `build/02_callset.R`.
 
 ## Open gaps, worst first
 
-1. **freeze/04's two tables** (gene-level scores, off-target load) are derived from the
-   screen but still copied from 2025_jan's cache. They should be ported into the build,
-   as guide_depletion and rguide_df were.
-2. **phyloP_332.RDS** was made by a collaborator: add their name and method for the
+1. **phyloP_332.RDS** was made by a collaborator: add their name and method for the
    Methods and the Zenodo record. (af.txt and the VEP table: done, `inputs/population.sh`.)
-3. **provean_scores.RDS**: the processing step between the 2023 and 2026 files is unknown.
-4. **Unpinned downloads** (BioGRID, UniProt domains): record the release used. The
+2. **provean_scores.RDS**: the processing step between the 2023 and 2026 files is unknown.
+3. **Unpinned downloads** (BioGRID, UniProt domains): record the release used. The
    files deposited on Zenodo are the record.
-5. **Model-run scripts** (ESM1b/2, FoldX, Evo2, CodonFM, FORECasT-BE, RSA, alignments)
+4. **Model-run scripts** (ESM1b/2, FoldX, Evo2, CodonFM, FORECasT-BE, RSA, alignments)
    are tracked only in the unpinned 2025_jan repo. Move each into a pinned repo (for
    example `yeastannot/tools/`), as was done for the CRISPR scores, even where rerunning
    is impractical.

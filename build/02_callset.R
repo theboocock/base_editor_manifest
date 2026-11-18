@@ -66,6 +66,27 @@ qs2::qs_save(guide_depletion, file.path(OUT, "guide_depletion.qs"))
 say("wrote %s: %s rows, %d prediction columns", file.path(OUT, "guide_depletion.qs"),
     format(nrow(guide_depletion), big.mark = ","), length(gcols))
 
+## cbe_gene_stat_joint: the joint fixed-effect gene score that ms_final5's two
+## 09_gof_biology scripts read (not the reported, class-balanced score). Representative
+## guide per variant, missense + stop, a per-gene fixed effect and a class baseline, no
+## editing covariates, inverse-variance weighted. This is the recipe of
+## 2025_jan/ms_final3/_scaffolds/gene_score.R, which wrote cbe_gene_stat_joint_ms3.qs;
+## ported here 2026-11-18 (matches that file within 1e-8 on all 5,947 genes).
+gd <- as.data.table(cbe_df)[is_variant_rep == TRUE][
+  CONSEQUENCE %in% c("nonsynonymous", "stop_gained") &
+  !is.na(estimate) & !is.na(std.error) & std.error > 0 & !is.na(GENEID) &
+  !is.na(forecast_be_score) & !is.na(bases.edited)]
+gmeta <- gd[, .(alias = data.table::first(stats::na.omit(ALIAS)),
+                essential = data.table::first(essential)), by = GENEID]
+gs <- as.data.table(fit_gene_level_with_controls(
+  gd, gene_col = "GENEID", response_col = "estimate", se_col = "std.error",
+  class_col = "CONSEQUENCE", covariates = FALSE, min_n_per_gene = 2L, weighted = TRUE))
+gs[, padj := stats::p.adjust(p, "BH")]
+gs <- merge(gs, gmeta, by = "GENEID", all.x = TRUE)
+qs2::qs_save(gs, file.path(OUT, "cbe_gene_stat_joint.qs"))
+say("wrote %s: %s genes, %d at padj < 0.05", file.path(OUT, "cbe_gene_stat_joint.qs"),
+    format(nrow(gs), big.mark = ","), sum(gs$padj < 0.05, na.rm = TRUE))
+
 ## strict comparison against the shipped callset
 ship <- file.path(ROOT, "data", "cache", "cbe_df.qs")
 if (file.exists(ship)) {

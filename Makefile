@@ -10,6 +10,7 @@
 #   make status         what is built, and how old
 #   make verify-design  the full design arm, column by column, against 2025_jan's export
 #   make crispr-scores  published on-target scores; re-run only when the guide universe changes
+#   make offtarget-load genome-wide near-cognate site counts per callset guide (~1 h)
 #
 # TWO ARMS, NOT A CHAIN. Annotation does not depend on the screen, and the screen does
 # not depend on annotation; they meet at the join, which is why
@@ -35,7 +36,7 @@ NTHREADS  ?= 16
 R         := Rscript --vanilla
 export SCREENFIT_DATA_ROOT = $(DATA_ROOT)
 
-.PHONY: verify links screen design callset main manuscript status verify-design crispr-scores clean-callset
+.PHONY: verify links screen design callset main manuscript status verify-design crispr-scores offtarget-load clean-callset
 verify:
 	./verify.sh
 links:
@@ -55,7 +56,7 @@ design: links crispr-scores
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/01_design_arm.R --nthreads $(NTHREADS)
 callset:
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/02_callset.R
-main: design callset
+main: design callset offtarget-load
 manuscript:
 	cd $(ROOT)/ms_final5 && $(R) freeze/00_freeze_all.R && $(R) run_all.R
 status:
@@ -69,5 +70,12 @@ verify-design:
 crispr-scores:
 	@test -f build/out/crispr_tool_scores.csv || { mkdir -p build/out && \
 	  $(R) $(ROOT)/yeastedit/tools/crispr_tool_scores/01_build_scores.R --out $(CURDIR)/build/out/crispr_tool_scores.csv; }
+# n_near_le3 per guide (sites within 1-3 mismatches with an NGG/NAG PAM), for the
+# ot_loose covariate. Like crispr-scores it depends on the guide set only, so it is built
+# once; it needs cbe_df for that list, hence after callset. ms_final5/freeze/04 reads it.
+offtarget-load:
+	@test -f build/out/offtarget_load.qs || \
+	  $(R) $(ROOT)/yeastedit/tools/offtarget_load/01_scan.R --cbe-df $(CURDIR)/build/out/cbe_df.qs \
+	    --out $(CURDIR)/build/out/offtarget_load.qs --cores $(NTHREADS)
 clean-callset:
 	rm -f build/out/cbe_df.qs
