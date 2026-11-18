@@ -7,7 +7,7 @@
 3	screenprep	git@github.com:theboocock/screenprep.git	master	da0f82745ad04fb474fc2bad4e3f60c95452462c	FASTQ -> .R1.fst -> tallies, per batch
 4	screenfit	git@github.com:theboocock/screenfit.git	master	60dee1a5de07510cb6aa742b912c07716eb76cb8	the count model: fepois + HC3, and the meta-analysis
 5	yeastannot	git@github.com:theboocock/yeastannot.git	main	1d8dc8fa78956d1ef00e8bbd0494e81bd53521e8	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
-6	yeastedit	git@github.com:theboocock/yeastedit.git	main	4dcdb691e81d82d0b10efca2da71ebe07fda051b	base-editing mechanism: bystander burden, off-target load
+6	yeastedit	git@github.com:theboocock/yeastedit.git	main	01c3c0ec811b4a7102a235d15ec3db7058ccadd7	base-editing mechanism: bystander burden, off-target load
 7	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
 8	2025_jan	git@github.com:theboocock/base_editor_analysis_2026.git	manuscript-raw	d712b883b3006b2be732875125e0d9d3d86a865a	the pipeline repo: caches, exploratory analysis, the frozen tier's source
-9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	5c8d768bf181f1da3f3f074e26614ed874c8460a	the manuscript tree: 65 analysis scripts, figures, the knit
+9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	96be7af4e3fa91ca8df692398a5dc0a4d5eb268c	the manuscript tree: 65 analysis scripts, figures, the knit
