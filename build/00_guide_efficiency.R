@@ -14,6 +14,7 @@
 ##   <yeastedit cache>/guide_efficiency_flags.csv   read by 01_design_arm.R
 ##   out/guide_depletion_raw.qs                     read by 02_callset.R (good_guide)
 ##   out/guide_efficiency_model_result.qs           read by ms_final5/freeze/11
+##   out/array_manifest.qs                          read by ms_final5/freeze/01
 ##
 ## ONE CHANGE FROM run_predictor.R. It took each guide's g30 from cbe_full_export --
 ## the design arm's OUTPUT, which itself reads these flags. Only the sequence is used,
@@ -76,6 +77,9 @@ res <- build_guide_efficiency_flags(
 
 save_guide_efficiency_flags(res$all_guides)            # into the (tagged) yeastedit cache
 qs2::qs_save(guide_depletion, file.path(OUT, "guide_depletion_raw.qs"))
+## The array manifest (yeastedit's load_array_manifest()), frozen by ms_final5/freeze/01,
+## which until 2026-11-17 rebuilt it with load_all() on 2025_jan.
+qs2::qs_save(manifest, file.path(OUT, "array_manifest.qs"))
 qs2::qs_save(res, file.path(OUT, "guide_efficiency_model_result.qs"))
 say("[guide_eff] wrote %s, guide_depletion_raw.qs, guide_efficiency_model_result.qs",
     guide_efficiency_flags_path())

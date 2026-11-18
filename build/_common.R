@@ -89,8 +89,13 @@ REFERENCE_CACHES <- list(
   ## guide_efficiency_flags.csv is not here: build/00_guide_efficiency.R builds it into
   ## the tagged cache (2026-11-16).
   ## bystander_consequences.qs is built by 01_design_arm.R (2026-11-16).
-  yeastedit  = c("crispr_tool_scores.csv", "ospred_scores.qs")
+  ## crispr_tool_scores.csv is not here either: `make crispr-scores` builds it into
+  ## build/out, and it is linked from there (BUILT_INPUTS, 2026-11-17).
+  yeastedit  = c("ospred_scores.qs")
 )
+## Built by an earlier make step into OUT and linked into the tagged cache, where the
+## package looks for them.
+BUILT_INPUTS <- list(yeastannot = character(0), yeastedit = c("crispr_tool_scores.csv"))
 cache_dir_for <- function(pkg) {
   base <- file.path(P, pkg, "data", "cache")
   if (!nzchar(CACHE_TAG)) { dir.create(base, recursive = TRUE, showWarnings = FALSE); return(base) }
@@ -100,6 +105,10 @@ cache_dir_for <- function(pkg) {
     src <- file.path(base, f); dst <- file.path(d, f)
     if (file.exists(src) && !file.exists(dst)) file.symlink(src, dst)
   }
+  for (f in BUILT_INPUTS[[pkg]]) {
+    src <- file.path(OUT, f); dst <- file.path(d, f)
+    if (file.exists(src) && !file.exists(dst)) file.symlink(src, dst)
+  }
   ## yeastedit's reference caches are inputs to this build, not outputs of it. A
   ## missing one used to surface only as a warning mid-run ("bystander cache missing
   ## ... skipping the join") and the build wrote a cbe_df without those columns --
@@ -107,12 +116,14 @@ cache_dir_for <- function(pkg) {
   ## bystanders everywhere. A clean checkout has none (data/ is gitignored): link them
   ## in from a working copy's cache. Stop here rather than build a smaller table.
   if (pkg == "yeastedit") {
-    miss <- REFERENCE_CACHES[[pkg]][!file.exists(file.path(d, REFERENCE_CACHES[[pkg]]))]
+    need <- c(REFERENCE_CACHES[[pkg]], BUILT_INPUTS[[pkg]])
+    miss <- need[!file.exists(file.path(d, need))]
     if (length(miss))
       stop("[build] yeastedit reference cache(s) missing from ", base, ": ",
            paste(miss, collapse = ", "),
-           "\n  these are inputs to make main, not built by it: link them in from a ",
-           "working copy's yeastedit/data/cache", call. = FALSE)
+           "\n  crispr_tool_scores.csv: run `make crispr-scores`; the others are inputs ",
+           "to make main, not built by it: link them in from a working copy's ",
+           "yeastedit/data/cache", call. = FALSE)
   }
   d
 }

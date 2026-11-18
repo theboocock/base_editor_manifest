@@ -44,6 +44,11 @@ cbe_df <- mark_variant_representative(tables$cbe_df)
 
 qs2::qs_save(cbe_df, file.path(OUT, "cbe_df.qs"))
 say("\nwrote %s: %s rows", file.path(OUT, "cbe_df.qs"), format(nrow(cbe_df), big.mark = ","))
+## rguide_df: the control guides with an estimate, the other table
+## derive_cbe_tables_from_full() returns. ms_final5/freeze/01 freezes it from here; until
+## 2026-11-17 it took 2025_jan's session cache (data/cache/rguide_df.qs).
+qs2::qs_save(tables$rguide_df, file.path(OUT, "rguide_df.qs"))
+say("wrote %s: %s rows", file.path(OUT, "rguide_df.qs"), format(nrow(tables$rguide_df), big.mark = ","))
 
 ## guide_depletion.qs, as 2025_jan's load_data.R made it: the depletion table plus the
 ## guide-level prediction columns of the design arm

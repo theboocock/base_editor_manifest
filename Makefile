@@ -41,15 +41,16 @@ verify:
 links:
 	build/links.sh
 screen:
-	$(MAKE) -C $(ROOT)/screenfit rguides
 	$(MAKE) -C $(ROOT)/screenfit longdata_121725 longdata_042326
+	$(MAKE) -C $(ROOT)/screenfit rpfit_121725 LONGDATA_FROM=results NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit rguides LONGDATA_FROM=results
 	$(MAKE) -C $(ROOT)/screenfit screen_121725 LONGDATA_FROM=results NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit screen_042326 LONGDATA_FROM=results NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit meta
-	$(MAKE) -C $(ROOT)/screenfit glu_unfiltered NTHREADS=$(NTHREADS)
+	$(MAKE) -C $(ROOT)/screenfit glu_unfiltered LONGDATA_FROM=results NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit depletion NTHREADS=$(NTHREADS)
 	$(MAKE) -C $(ROOT)/screenfit verify
-design: links
+design: links crispr-scores
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/00_guide_efficiency.R
 	PIPELINE_CACHE_TAG=$(CACHE_TAG) $(R) build/01_design_arm.R --nthreads $(NTHREADS)
 callset:
@@ -61,7 +62,12 @@ status:
 	@$(R) build/status.R
 verify-design:
 	$(R) build/07_compare_full.R
+# RuleSet1/RuleSet3/CRISPRater per guide (crisprScore; RuleSet3 through basilisk's
+# Python), ~25 min. Built once into build/out: it depends on the guide array only, not
+# on the screen or the variant set. _common.R links it into the tagged yeastedit cache;
+# ms_final5/freeze/11 reads it here.
 crispr-scores:
-	$(R) $(ROOT)/yeastedit/tools/crispr_tool_scores/01_build_scores.R
+	@test -f build/out/crispr_tool_scores.csv || { mkdir -p build/out && \
+	  $(R) $(ROOT)/yeastedit/tools/crispr_tool_scores/01_build_scores.R --out $(CURDIR)/build/out/crispr_tool_scores.csv; }
 clean-callset:
 	rm -f build/out/cbe_df.qs
