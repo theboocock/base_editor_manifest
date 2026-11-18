@@ -57,9 +57,9 @@ array changes.
 | codonfm_delta_score | `results/codonfm/codonfm_synonymous_scores.tsv` | M | `tools/codonfm/score_synonymous_variants.py` (2025_jan; vendored model untracked) | GPU. Screen universe |
 | forecast_be_score | `data/forecast_be/forecast_be_scores_cbe.csv` | M | `tools/forecast_be` (2025_jan; vendored FORECasT-BE untracked) | Given FORECasT-BE. Screen universe |
 | provean_score_min | `data/provean/provean_scores.RDS` | U/M | `tools/formatAA_for_provean.R`, run on Bloom-lab servers | **Partly**: hard-coded server paths, needs BLAST nr. The step from the 2023 copy (151 MB, in yeast_ref) to this one (106 MB) is not recorded |
-| phylop_score | `data/variant_annotations/phyloP_332.RDS` | U | Bloom-lab reference data; crisprDesigner reads it too | **No producing script anywhere** |
-| AC, AN, MAF, in_yeast_population* | `data/yeast_population/af.txt` | U | from the 3,039-isolate SNP matrix (`projects/3000`) | **Not scripted**: bcftools step not recorded |
-| n_syn, n_nonsyn (gene_pnps) | `data/yeast_population/variant_effect_output.txt` (4.0 GB) | U | local Ensembl VEP 115 run, 2026-01-28 | **Not scripted**: VEP command not recorded |
+| phylop_score | `data/variant_annotations/phyloP_332.RDS` | U | Computed by a collaborator (332-species phyloP); crisprDesigner reads it too | Not ours to rerun. Deposit the file and cite the collaborator |
+| AC, AN, MAF, in_yeast_population* | `data/yeast_population/af.txt` | M | `inputs/population.sh`: bcftools norm, rename, query on the 3,039-isolate SNP matrix | Yes, CPU. Recovered 2026-11-17 from the VCF headers; chr I reproduced byte for byte |
+| n_syn, n_nonsyn (gene_pnps) | `data/yeast_population/variant_effect_output.txt` (4.0 GB) | M | `inputs/population.sh`: VEP 115.2 `--cache --everything`, 2026-01-28 | Yes, about 2 h with the VEP cache. Command from VEP's own summary.html |
 | OSpred | `yeastedit/data/cache/ospred_scores.qs` (symlink to 2025_jan cache) | M | base values from `BE_array_101624.qs`; the rest from `data/ospred/llassoBE.RDS` via `tools/ospred/01_score_guides.R` (2025_jan) | Partly. Not used by the paper |
 | pwm_* (not in the paper) | `yeastannot/data/cache/pwm_delta_{snv,mnv}.qs`, `pwm_thresholds.qs` | M | yeastannot `build_pwm_delta_*`; driver `2025_jan/tools/pwm_delta/01_build_pwm_delta.R` | Code in yeastannot; driver in 2025_jan |
 
@@ -84,8 +84,8 @@ whenever they are missing.
 1. **freeze/04's two tables** (gene-level scores, off-target load) are derived from the
    screen but still copied from 2025_jan's cache. They should be ported into the build,
    as guide_depletion and rguide_df were.
-2. **phyloP_332.RDS, af.txt, variant_effect_output.txt**: no recorded command. Record or
-   reconstruct the bcftools and VEP steps; for phyloP, record the source.
+2. **phyloP_332.RDS** was made by a collaborator: add their name and method for the
+   Methods and the Zenodo record. (af.txt and the VEP table: done, `inputs/population.sh`.)
 3. **provean_scores.RDS**: the processing step between the 2023 and 2026 files is unknown.
 4. **Unpinned downloads** (BioGRID, UniProt domains): record the release used. The
    files deposited on Zenodo are the record.
