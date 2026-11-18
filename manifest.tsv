@@ -10,4 +10,4 @@
 6	yeastedit	git@github.com:theboocock/yeastedit.git	main	4dcdb691e81d82d0b10efca2da71ebe07fda051b	base-editing mechanism: bystander burden, off-target load
 7	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
 8	2025_jan	git@github.com:theboocock/base_editor_analysis_2026.git	manuscript-raw	d712b883b3006b2be732875125e0d9d3d86a865a	the pipeline repo: caches, exploratory analysis, the frozen tier's source
-9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	d15e4d0ad70ec4037ba87b35b72bcaf545b46280	the manuscript tree: 65 analysis scripts, figures, the knit
+9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	5c8d768bf181f1da3f3f074e26614ed874c8460a	the manuscript tree: 65 analysis scripts, figures, the knit
