@@ -46,8 +46,8 @@ array changes.
 | costanzo_* | `data/constanza_2021_gx/Costanzo_et_al_Data_File_1*.xlsx` | D | Costanzo et al. supplement | Download |
 | gene_gal_2pct_log2_mean_fpkm | `data/gene_expr/gal/GSM381423{2,3,4}_*_FPKM.txt.gz` | D | GEO GSE131702 | Download (the download script is in gitignored `data/`) |
 | phastcons_score | `data/yeast_ref/sacCer3.phastCons7way.bw` | D | UCSC sacCer3 7-way | Download |
-| has_strict_domain_hit | `data/interpro/yeast_uniprot_domains.tsv` | D | UniProt REST UP000002311, `tools/download_yeast_uniprot_domains.sh` | Download, but the **release is not pinned** |
-| ppi_* | `data/biogrid/biogrid_yeast.tab3.tsv` | D | BioGRID, `tools/biogrid/01_download.sh` | Downloads "latest": **version not pinned** |
+| has_strict_domain_hit | `data/interpro/yeast_uniprot_domains.tsv` | D | UniProt REST UP000002311, `yeastannot/tools/uniprot_domains/01_download.sh` | **Release 2026_01** (28-Jan-2026), from the 2026-04-06 download date. The REST endpoint serves only the current release, so a re-run gets today's and the script records which; the deposited file is the record |
+| ppi_* | `data/biogrid/biogrid_yeast.tab3.tsv` | D | BioGRID, `yeastannot/tools/biogrid/01_download.sh` | **Release 5.0.257**, pinned and verified: the yeast file in that release's archive is byte-identical to the shipped copy |
 | esm1b_mean_llr, esm1b_score_min, gene_esm1b_* | `results/esm1b/esm1b_proteome_scan.tsv` (2.0 GB) | M | `tools/esm1b/02_score_proteome_scan.sh` (2025_jan) | GPU (24 GB), fair-esm. Proteome-wide |
 | esm_score_min | `results/esm2/esm2_proteome_scan.tsv` (2.0 GB) | M | `tools/esm2/05_score_proteome_scan.{py,sh}` (2025_jan) | GPU, conda `esmfold`. Proteome-wide |
 | rsa, secondary_structure | `results/rsa/af2_rsa.tsv` | M | `tools/alphafold_rsa/01_compute_rsa.py` (DSSP on AlphaFold PDBs) | Cheap |
@@ -77,6 +77,10 @@ whenever they are missing.
 | 08 | `results/08_plate_imaging/UNG1_KO/colonies_classified.csv` | M | plate-quant (pinned) on the plate images |
 | 10 | `data/foldx/uniprot_orf_map.tsv`, `data/interpro/yeast_uniprot_domains.tsv` | D | UniProt |
 
+Download releases pinned 2026-11-19: BioGRID 5.0.257 (confirmed by checksum against
+that release's archive) and UniProt 2026_01. Both download scripts moved out of the
+unpinned 2025_jan into `yeastannot/tools/`, with the checksums in them.
+
 freeze/04's two tables are built since 2026-11-18: `offtarget_load.qs` by `make
 offtarget-load` (`yeastedit/tools/offtarget_load/01_scan.R`; its original July script
 was lost, the scan was reconstructed and checked against the shipped table) and
@@ -87,9 +91,7 @@ was lost, the scan was reconstructed and checked against the shipped table) and
 1. **phyloP_332.RDS** was made by a collaborator: add their name and method for the
    Methods and the Zenodo record. (af.txt and the VEP table: done, `inputs/population.sh`.)
 2. **provean_scores.RDS**: the processing step between the 2023 and 2026 files is unknown.
-3. **Unpinned downloads** (BioGRID, UniProt domains): record the release used. The
-   files deposited on Zenodo are the record.
-4. **Model-run scripts** (ESM1b/2, FoldX, Evo2, CodonFM, FORECasT-BE, RSA, alignments)
+3. **Model-run scripts** (ESM1b/2, FoldX, Evo2, CodonFM, FORECasT-BE, RSA, alignments)
    are tracked only in the unpinned 2025_jan repo. Move each into a pinned repo (for
    example `yeastannot/tools/`), as was done for the CRISPR scores, even where rerunning
    is impractical.
