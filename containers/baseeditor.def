@@ -1,0 +1,216 @@
+Bootstrap: docker
+From: bioconductor/bioconductor_docker@sha256:e34177896c1579f66d48b756e4229b58237499183a089da084af72d7aba1d40a
+# ^ the RELEASE_3_22 tag as it stood on 2026-11-25, pinned by digest so this recipe does
+#   not follow the tag when Bioconductor republishes it. That is an OCI image INDEX; the
+#   linux/amd64 manifest under it is sha256:67ab741591c5cd068f8993ca5f0371794c300da9cc5e0b3b2c1c90c9058e4c6f
+#   and the index is pinned rather than the manifest so the recipe still builds on arm64.
+#   Verified rather than assumed: all 19 layers of that amd64 manifest appear in the
+#   build log of the image this digest was taken from, so the tag had not moved between
+#   the build and the pin.
+
+# One image for the whole base-editor pipeline: FASTQ -> tallies -> fits -> annotation ->
+# callset -> freeze -> manuscript, plus the population inputs. Built for Apptainer because
+# that is what runs on hoffman2; `apptainer build baseeditor.sif baseeditor.def`.
+#
+# THE IMAGE IS THE ENVIRONMENT ONLY. No code and no data are baked in:
+#   - the components are private repositories, so baking them would put a deploy key in
+#     the build, and would pin the image to one commit of each -- which manifest.tsv
+#     already does, better;
+#   - DATA_ROOT is hundreds of gigabytes on scratch.
+# Both are bind-mounted by run.sh, which is also what lets a container run use the folders
+# already on this machine.
+#
+# WHAT "REPRODUCIBLE" MEANS HERE, because it means two different things:
+#   - THE ARTIFACT: the built .sif and its hash. Exact, and the thing to deposit.
+#   - THE RECIPE: this file. It rebuilds to the same versions because all four moving
+#     parts are pinned -- the Bioconductor release tag fixes R and every Bioc package,
+#     rocker's dated CRAN snapshot (inherited, see $CRAN below) fixes CRAN versions,
+#     the conda specs are exact, and the base image should be pinned BY DIGEST once built
+#     (see "PIN THE DIGEST" below). The predecessor at 2025_jan/containers/baseeditor-r.def
+#     pinned none of this: it installs data.table unpinned from cloud.r-project.org, so
+#     rebuilding it now gives different versions than it did in April 2026.
+#
+# IT DOES NOT MAKE THE NUMBERS IDENTICAL. The paper's outputs were verified byte-identical
+# on this machine's R 4.5.1 and its OpenBLAS. A container's BLAS differs, so expect
+# last-bit movement of the kind already seen between runs here (score_rs1, 1.1e-16 on <=22
+# rows). Compare a containerised run with all.equal(tolerance = 1e-8), not cmp, and treat
+# the first containerised run as a NEW reference rather than as a check on the old one.
+#
+# WHAT THE 2026-11-25 BUILD ACTUALLY PRODUCED: 48 packages, all loadable; 23 of the 39 in
+# requirements.txt at the exact pinned version, 16 a little newer. The two that looked
+# alarming were checked rather than assumed:
+#   fixest 0.13.2 -> 0.14.2  The pipeline's own fitRPModel (fepois + broom HC3 + Pearson
+#                            dispersion) over 60 guides gives identical() == TRUE against
+#                            the host, max abs difference 0 on estimate, std.error,
+#                            statistic, p.value and dispersion. A major-looking bump that
+#                            touches nothing this tree calls.
+#   lme4 1.1.38 -> 2.0.6     Irrelevant: no code in ms_final5, screenfit, yeastannot,
+#                            yeastedit or build/ calls lme4, lmer() or glmer(). It is in
+#                            requirements.txt because screenfit's diagnostics -- the
+#                            alternative error models, outside the pipeline -- once used
+#                            it. A dead entry, not a risk.
+#
+# THE DIGEST IS PINNED (done 2026-11-25; see the From: line). `apptainer inspect` does NOT
+# report it -- the .sif carries only the base image's labels, and its %labels show the
+# upstream repo URL and nothing else -- so to re-resolve a tag, ask the registry:
+#     TOK=$(curl -s "https://auth.docker.io/token?service=registry.docker.io\
+#       &scope=repository:bioconductor/bioconductor_docker:pull" | jq -r .token)
+#     curl -sI -H "Authorization: Bearer $TOK" \
+#       -H "Accept: application/vnd.oci.image.index.v1+json" \
+#       https://registry-1.docker.io/v2/bioconductor/bioconductor_docker/manifests/RELEASE_3_22 \
+#       | grep -i docker-content-digest
+# Confirm the tag has not moved since a build by checking that the layer digests under
+# that manifest all appear in that build's log.
+
+%labels
+    name        baseeditor
+    description Full environment for the base-editor manuscript pipeline
+    r_version   4.5.2 (Bioconductor 3.22; the tree was verified on 4.5.1)
+    built_for   base_editor_manifest
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+
+    ## ---- 1. the R version the tree was verified against -----------------------------
+    ## Bioconductor 3.22 ships R 4.5.2; requirements.txt records 4.5.1, the version the
+    ## manuscript was verified on. A patch release apart is accepted deliberately (user,
+    ## 2026-11-24: version changes are fine, the pins are the ideal not the requirement) --
+    ## but a different MINOR version stops the build, because that is where R changes
+    ## behaviour rather than just fixing bugs.
+    ##
+    ## NO BACKSLASH CONTINUATIONS IN -e. Inside %post the backslash-newline is passed
+    ## through to R literally and parses as an incomplete expression ("unexpected end of
+    ## line"), which is how the first build of this image failed. One line, or a script.
+    Rscript -e 'v <- getRversion(); cat("R in image:", as.character(v), "\n"); if (!(v >= "4.5.0" && v < "4.6.0")) stop("expected R 4.5.x, got ", v)'
+
+    ## ---- 2. system libraries -------------------------------------------------------
+    ## ragg/textshaping need harfbuzz+fribidi+freetype; magick needs ImageMagick; igraph
+    ## (via clusterProfiler) needs glpk; rtracklayer/VariantAnnotation need the
+    ## compression trio. ImageMagick is also the figure-comparison tool the verification
+    ## scripts use.
+    apt-get update -qq
+    apt-get install -y --no-install-recommends \
+        libcurl4-openssl-dev libssl-dev libxml2-dev libgit2-dev \
+        zlib1g-dev libbz2-dev liblzma-dev libzstd-dev \
+        libpng-dev libjpeg-dev libtiff5-dev \
+        libfreetype6-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev \
+        libglpk-dev libgsl-dev libmagick++-dev imagemagick \
+        bzip2 ca-certificates curl git
+    rm -rf /var/lib/apt/lists/*
+
+    ## ---- 3. conda: the binaries R cannot provide ------------------------------------
+    ## THREE ENVIRONMENTS, NOT ONE, and this is forced rather than chosen. A single solve
+    ## over all of it fails: bcftools 1.14 is from 2021 and VEP 115.2 is current, and
+    ## between them they pin libzlib/libpng/xorg versions that python 3.11 and
+    ## pymol-open-source 3.1.0 cannot be installed against ("Could not solve for
+    ## environment specs" -- the first build of this image died there). They do not need to
+    ## share an interpreter or a libc stack: they are command-line tools invoked by name.
+    ##
+    ## Versions are exactly those the tree already records -- ms_final5/environment.yml
+    ## (python/pymol/openpyxl/primer3), screenprep/environment.yml (the FASTQ tools), and
+    ## inputs/population.sh (bcftools 1.14, VEP 115.2 with cache 115_R64-1-1).
+    ##
+    ## PYTHON IS 3.11 BECAUSE PYMOL PICKS IT, as ms_final5/environment.yml explains: the
+    ## package is built per interpreter version.
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    mkdir -p /opt/conda
+    curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest \
+      | tar -xvj -C /usr/local bin/micromamba
+    MM="/usr/local/bin/micromamba"
+
+    ## (a) the analysis side: the workbook, the primer designer, the structure render.
+    ##
+    ## PYMOL FROM CONDA, THE REST FROM PIP, exactly as ms_final5/environment.yml splits
+    ## them -- and the split is not cosmetic: primer3-py is NOT on conda-forge ("does not
+    ## exist (perhaps a typo or a missing channel)" killed the second build of this image),
+    ## while pymol-open-source is not on PyPI. Neither tool can express the pair alone.
+    $MM create -y -p /opt/envs/analysis -c conda-forge \
+        python=3.11 pymol-open-source=3.1.0 pip
+    /opt/envs/analysis/bin/pip install --no-cache-dir \
+        openpyxl==3.1.5 primer3-py==2.3.0 pillow
+
+    ## (b) the FASTQ side: the three binaries ampliconParser shells out to, plus pigz
+    $MM create -y -p /opt/envs/reads -c conda-forge -c bioconda \
+        flash2=2.2.00 starcode=1.4 seqtk=1.5 pigz=2.6
+
+    ## (c) the population inputs: only inputs/population.sh uses these, and they are the
+    ## pair that cannot share a solve with anything modern
+    $MM create -y -p /opt/envs/popgen -c conda-forge -c bioconda \
+        bcftools=1.14 ensembl-vep=115.2
+
+    $MM clean -y --all
+
+    ## ---- 4. R packages, from the tree's own pinned list ------------------------------
+    ## requirements.txt is copied in by %files. It is the single source of truth for which
+    ## versions this tree was verified against, so the image reads it rather than
+    ## restating it -- a second list is a list that goes stale.
+    ##
+    ## VERSIONS COME FROM A DATED CRAN SNAPSHOT, not from per-package pinning -- see the
+    ## long note in install_r_packages.R. Pinning each package separately produced a
+    ## library that installed cleanly and could not be loaded: dplyr's pin dragged rlang
+    ## back to 1.1.6, Bioconductor 3.22's ggtree needs >= 1.1.7, and four packages were
+    ## left unloadable. A snapshot resolves the whole graph at one date instead.
+    Rscript /opt/install_r_packages.R
+
+    ## ---- 5. packages that cannot be baked --------------------------------------------
+    ## yeastannot, yeastedit and ampliconParser are private and are pinned per commit by
+    ## manifest.tsv, so run.sh installs them from the bind-mounted checkouts into a
+    ## writable library on the host. devtools is here because build/_common.R load_all()s
+    ## the sibling working copies directly.
+    ##
+    ## NOT FROM THE DATED SNAPSHOT, deliberately: these three are build tooling, not
+    ## analysis code, and nothing they do enters a number. BiocManager in particular must
+    ## be new enough to know about Bioconductor 3.22, which a snapshot from the day
+    ## requirements.txt was generated is not guaranteed to be. They come from the image's
+    ## inherited repo (p3m "latest") instead.
+    Rscript -e 'install.packages(c("devtools", "remotes", "BiocManager"), Ncpus = 4)'
+
+    ## ---- 6. prove the environment works, before anything depends on it ---------------
+    ## A build that ends here with a broken interpreter wastes the next person's run, so
+    ## the tools are invoked rather than assumed present.
+    /opt/envs/analysis/bin/python -c 'import openpyxl, primer3; print("python deps ok")'
+    /opt/envs/reads/bin/flash2 --version | head -1
+    /opt/envs/popgen/bin/bcftools --version | head -1
+    /opt/envs/popgen/bin/vep --help 2>&1 | grep -m1 -i version || true
+
+    chmod -R a+rX /opt
+    mkdir -p /data /project /scratch
+
+%files
+    ## RELATIVE TO THE BUILD DIRECTORY, not to this file: apptainer resolves %files
+    ## sources against the cwd of `apptainer build`. So build from THIS directory --
+    ##     cd base_editor_manifest/containers && apptainer build baseeditor.sif baseeditor.def
+    ## -- and requirements.txt is read from ms_final5 itself rather than from a copy kept
+    ## beside this def, which would be a second source of truth and would go stale.
+    ../../ms_final5/requirements.txt /opt/requirements.txt
+    install_r_packages.R /opt/install_r_packages.R
+
+%environment
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    ## Analysis first, then the read tools, then the popgen pair: no binary name collides
+    ## between them, and this order puts the interpreter that HAS openpyxl ahead of any
+    ## other python on PATH.
+    export PATH=/opt/envs/analysis/bin:/opt/envs/reads/bin:/opt/envs/popgen/bin:$PATH
+    ## The three interpreters run_all.R gates on. Naming them is not optional: its default
+    ## resolves the first python3 on PATH, which on the host is the one WITHOUT openpyxl.
+    export MS5_PYTHON=/opt/envs/analysis/bin/python
+    export MS5_PYMOL=/opt/envs/analysis/bin/pymol
+    export MS5_PRIMER3=/opt/envs/analysis/bin/primer3-panel
+    ## Where run.sh installs the private packages; it lives on the host so the image stays
+    ## read-only and the package versions follow the pinned commits, not the image.
+    export R_LIBS_USER=${R_LIBS_USER:-/project/base_editor_manifest/containers/rlib}
+
+%runscript
+    exec "$@"
+
+%help
+    Full environment for the base-editor pipeline. Run it through containers/run.sh, which
+    binds the project root and the data root and installs the pinned private packages:
+
+        containers/run.sh make screen NTHREADS=16
+        containers/run.sh make main CACHE_TAG=container1
+        containers/run.sh make manuscript
+
+    Not in the image, by design: the component checkouts and DATA_ROOT (bound at run time),
+    the VEP cache (reference data; bind it as /vep), and the FASTQs.

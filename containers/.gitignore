@@ -1,0 +1,11 @@
+# Build products of this directory. The recipe is the committed artifact; the image is
+# not. baseeditor.sif is ~2.9 GB -- it belongs in a Zenodo deposit alongside the data,
+# not in a git repository.
+*.sif
+build.log
+
+# Where run.sh installs the pinned private packages and primer3-panel. These track the
+# component checkouts rather than the image, so they are rebuilt per machine (run.sh
+# --refresh) and are not shared state.
+rlib/
+pylib/
