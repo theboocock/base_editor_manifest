@@ -32,6 +32,32 @@ reuse variant-level caches built by other code (see `build/_common.R`).
 checked out at the pinned SHAs, 194 MB. If a component is missing or a SHA is not in
 its remote, it stops rather than falling back to the branch tip.
 
+## The environment (`containers/`)
+
+The manifest answers *which code*. `containers/baseeditor.def` answers *which
+environment* — one Apptainer image with the whole pipeline's dependencies installed:
+R 4.5.2 and the 48 packages `ms_final5/requirements.txt` names, the three read tools
+`ampliconParser` shells out to, bcftools and VEP for the population inputs, and the
+Python side (openpyxl, primer3-py, PyMOL).
+
+```sh
+cd containers && apptainer build baseeditor.sif baseeditor.def   # ~1 h, 2.9 GB
+./run.sh make main CACHE_TAG=container1                          # against this machine's folders
+./run.sh bash                                                    # a shell in the environment
+```
+
+`run.sh` binds the project root and `DATA_ROOT` rather than baking them in, so a
+container run uses the folders already here. It also installs `yeastannot`, `yeastedit`,
+`ampliconParser` and `primer3-panel` into a host library, because those are pinned *per
+commit* by `manifest.tsv` — baking them would freeze the image to one commit of each and
+put a deploy key in the build.
+
+Two things the image is not. It is **not** a guarantee of identical numbers: a
+container's BLAS differs from this machine's OpenBLAS, so compare a containerised run
+with `all.equal(tolerance = 1e-8)`, not `cmp`. And it is **not** committed here —
+`*.sif` is gitignored; the recipe is the artifact that belongs in git, the image belongs
+in the Zenodo deposit.
+
 ## Why a manifest and not submodules
 
 Submodules answer the same question and cost more: detached HEADs, a pointer-bump
