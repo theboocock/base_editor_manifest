@@ -41,10 +41,28 @@ BINDS=(-B "$PROJECT:/project" -B "$DATA_ROOT:/data")
 [ -d "$SCRATCH" ]   && BINDS+=(-B "$SCRATCH:/scratch")
 [ -n "$VEP_CACHE" ] && BINDS+=(-B "$VEP_CACHE:/vep")
 
-run_in() { apptainer exec "${BINDS[@]}" \
-             --env R_LIBS_USER=/project/base_editor_manifest/containers/rlib \
-             --env SCREENFIT_DATA_ROOT=/data \
-             --pwd "$1" "$SIF" "${@:2}"; }
+## The environment every in-container call needs. Three of these exist because the tree
+## locates things by ABSOLUTE HOST PATH, which no bind can satisfy:
+##
+##   MS_FINAL5_PIPELINE  freeze/_pipeline_root.R otherwise reads freeze/.pipeline_root,
+##                       whose single line is this machine's path to 2025_jan. The file is
+##                       deliberately untracked -- the location is a property of the
+##                       machine -- and the container is a different machine, so the env
+##                       var (which takes precedence) is how it gets told.
+##   MS_FINAL5_BUILD     freeze/04 and freeze/06 default it to
+##                       file.path(dirname(PIPE), "base_editor_manifest/build/out"). With
+##                       PIPE = /data that is dirname("/data") = "/", i.e.
+##                       /base_editor_manifest/build/out, which does not exist. Naming it
+##                       is not optional.
+##   SCREENFIT_DATA_ROOT screenfit's own data root, same reason.
+CENV=(--env R_LIBS_USER=/project/base_editor_manifest/containers/rlib
+      --env SCREENFIT_DATA_ROOT=/data
+      --env MS_FINAL5_PIPELINE=/data
+      --env MS_FINAL5_BUILD=/project/base_editor_manifest/build/out
+      --env MS5_PRIMER3=/project/base_editor_manifest/containers/pylib/bin/primer3-panel
+      --env PYTHONPATH=/project/base_editor_manifest/containers/pylib/lib/python3.11/site-packages)
+
+run_in() { apptainer exec "${BINDS[@]}" "${CENV[@]}" --pwd "$1" "$SIF" "${@:2}"; }
 
 ## ---- the three pinned private packages -------------------------------------------
 ## Installed when absent, or on --refresh. The commit each is installed from is printed,
@@ -77,8 +95,7 @@ if [ $REFRESH -eq 1 ] || [ ! -d "$RLIB/ampliconParser" ]; then
     echo "[run.sh] installing ampliconParser from $AP"
     echo "[run.sh]   NOTE: the shipped tallies came from a6eb3d3 (see screenprep/environment.yml);"
     echo "[run.sh]   this clone is at $(git -C "$AP" rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
-    apptainer exec "${BINDS[@]}" -B "$AP:/ampliconParser" \
-      --env R_LIBS_USER=/project/base_editor_manifest/containers/rlib \
+    apptainer exec "${BINDS[@]}" "${CENV[@]}" -B "$AP:/ampliconParser" \
       "$SIF" R CMD INSTALL --library=/project/base_editor_manifest/containers/rlib /ampliconParser
   fi
 fi
@@ -108,10 +125,6 @@ ARGS=("$@")
 [ "${1:-}" = "make" ] && ARGS+=("DATA_ROOT=/data")
 
 echo "[run.sh] $(apptainer exec "$SIF" R --version | head -1) | image $(basename "$SIF")"
-exec apptainer exec "${BINDS[@]}" \
-  --env R_LIBS_USER=/project/base_editor_manifest/containers/rlib \
-  --env SCREENFIT_DATA_ROOT=/data \
-  --env MS5_PRIMER3=/project/base_editor_manifest/containers/pylib/bin/primer3-panel \
-  --env PYTHONPATH=/project/base_editor_manifest/containers/pylib/lib/python3.11/site-packages \
+exec apptainer exec "${BINDS[@]}" "${CENV[@]}" \
   --pwd /project/base_editor_manifest \
   "$SIF" "${ARGS[@]}"
