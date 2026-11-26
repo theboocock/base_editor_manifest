@@ -14,8 +14,10 @@ Classes:
 - **M**: output of a model or tool we ran.
 - **U**: upstream lab data whose producing step is not recorded.
 
-Last audited 2026-11-17. Plan: everything in this file goes to Zenodo alongside
-`ms_final5/data/frozen` and `ms_final5/data/external`.
+Last audited 2026-11-17. Everything in this file goes to Zenodo alongside
+`ms_final5/data/frozen` and `ms_final5/data/external`. That deposit is now specified
+rather than planned: see [`ZENODO.md`](ZENODO.md) for what goes up and why, and
+`deposit/files.tsv` for the file list `deposit/stage.sh` assembles (about 28 GB).
 
 ## 1. Sequencing counts
 

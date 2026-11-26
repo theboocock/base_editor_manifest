@@ -1,0 +1,71 @@
+# The Zenodo deposit, as data rather than as code. stage.sh reads this file.
+#
+# Columns: tier <TAB> root <TAB> path <TAB> note
+#   tier  1-4, see ZENODO.md. Stage a subset with `stage.sh --tier 1`.
+#   root  DATA = $DATA_ROOT (the 2025_jan pipeline repo); PROJ = the projects root
+#         holding every component. Nothing here is addressed by an absolute path, so
+#         this file still works on a machine that keeps the trees somewhere else.
+#   path  relative to that root. A directory is staged whole.
+#   note  what it is, for the deposit's own README.
+#
+# A path that does not exist stops the staging run rather than being skipped: a deposit
+# missing a file nobody noticed is worse than one that was never assembled.
+#
+# NOT HERE, DELIBERATELY:
+#   data/3000/output_multi_allelic.vcf.gz   25 GB, and published by someone else. Cite
+#       the 1011/3000-genomes paper. freeze/05's header ends "After this runs, nothing
+#       here needs it", and the thing it produces -- population_zygosity.tsv -- is in
+#       tier 1 already.
+#   data/{121725,042326,081626}_BE/*.R1.fst and the per-amplicon tallies   136 GB of
+#       intermediates between the FASTQs and the tallies. The FASTQs are on SRA under
+#       PRJNA1560237 and the tallies are tier 3; the step between them is pinned code.
+#   data/ospred/, yeastannot pwm_delta caches   INPUTS.md marks both "not used by the
+#       paper".
+
+# ---- tier 1: the manuscript's own data -------------------------------------------
+1	PROJ	ms_final5/data/frozen	The 18 frozen tables every analysis and figure reads
+1	PROJ	ms_final5/data/external	Wet-lab, Sanger, plate-reader, PDB and published-source inputs
+
+# ---- tier 2: the inputs that rebuild the frozen tier ------------------------------
+# The six large model outputs. None can be cheaply regenerated: Evo2 alone was about
+# 120 H200 GPU-hours and FoldX needs a licence.
+2	DATA	results/esm1b/esm1b_proteome_scan.tsv	ESM1b proteome scan (esm1b_* columns)
+2	DATA	results/esm2/esm2_proteome_scan.tsv	ESM2 proteome scan (esm_score_min)
+2	DATA	data/yeast_population/variant_effect_output.txt	VEP 115.2 --cache --everything, 2026-01-28 (n_syn, n_nonsyn)
+2	DATA	results/codonfm/codonfm_synonymous_scores.tsv	CodonFM synonymous scores
+2	DATA	results/yeast_alignments/yeast_alignment_profiles_overall.qs	Y1000+ OrthoFinder/MAFFT profiles (the *_overall features)
+2	DATA	data/mutfunc/mutfunc_v2	mutfunc v2 sift.tab.gz and tfbs.tab.gz
+# Smaller model outputs and reference data.
+2	DATA	results/evo2/variants_scored.csv	Evo2 7b delta scores (evo2_delta_score)
+2	DATA	results/foldx/foldx_ddg_all.tsv	FoldX ddG (foldx_ddg)
+2	DATA	results/rsa/af2_rsa.tsv	DSSP on AlphaFold models (rsa, secondary_structure)
+2	DATA	data/provean/provean_scores.RDS	PROVEAN scores (provean_score_min)
+2	DATA	data/variant_annotations/phyloP_332.RDS	332-species phyloP, from a collaborator -- SEE ZENODO.md, needs attribution
+2	DATA	data/yeast_population/af.txt	Allele frequencies from the 3,039-isolate SNP matrix
+2	DATA	results/rnafold_ncrna/ncrna_fold_scores.tsv	RNAfold scores for ncRNAs (freeze/06 takes the SCR1 rows)
+2	DATA	results/08_plate_imaging/UNG1_KO/colonies_classified.csv	plate-quant colony calls for the UNG1 knockout
+# Pinned downloads. These are deposited rather than left to a re-download BECAUSE they
+# are pinned: UniProt's REST endpoint serves only the current release, so re-running the
+# download script gets whatever is current and not the 2026_01 the paper used. For these
+# two the deposited file IS the record.
+2	DATA	data/interpro	UniProt UP000002311 domains, release 2026_01 (has_strict_domain_hit)
+2	DATA	data/biogrid	BioGRID 5.0.257 yeast interactions (ppi_* columns)
+2	DATA	data/foldx/uniprot_orf_map.tsv	UniProt accession to ORF map (freeze/10)
+2	DATA	data/constanza_2021_gx	Costanzo et al. supplement (costanzo_* columns)
+2	DATA	data/gene_expr/gal	GEO GSE131702 GAL FPKMs (gene_gal_2pct_log2_mean_fpkm)
+2	DATA	data/yeast_ref/sacCer3.phastCons7way.bw	UCSC sacCer3 7-way phastCons (phastcons_score)
+2	DATA	data/yeast_ref/S288C_reference_genome_R64-5-1_20240529	SGD R64-5-1 reference (freeze/02)
+# The array as designed and ordered.
+2	DATA	data/arrays	crisprDesigner array objects (BE_array_101624.qs, the rguide design)
+2	DATA	data/twist_order_oct18.tsv	The Twist order, as ordered
+2	DATA	data/forecast_be	FORECasT-BE scores (forecast_be_score)
+
+# ---- tier 3: the tallies, bridging SRA to the fits --------------------------------
+3	DATA	data/121725_BE/CBE.tally.qs	121725 CBE tally
+3	DATA	data/121725_BE/guide_depletion.tally.qs	121725 guide-depletion tally
+3	DATA	data/042326_BE/CBE.tally.qs	042326 CBE tally
+3	DATA	data/081626_BE/CBE.tally.qs	081626 CBE tally
+3	DATA	data/081626_BE/CBE.umiCountTable.qs	081626 UMI counts; only `make glu_unfiltered`'s default path reads this
+
+# ---- tier 4: the environment ------------------------------------------------------
+4	PROJ	base_editor_manifest/containers/baseeditor.sif	The built Apptainer image; baseeditor.def rebuilds it
