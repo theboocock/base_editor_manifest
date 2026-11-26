@@ -60,13 +60,13 @@ in the Zenodo deposit.
 
 ## The deposit (`deposit/`)
 
-What goes to Zenodo, in four tiers totalling about 28 GB: the manuscript's own data
-(231 MB), the inputs that rebuild it, the tallies, and the container image.
+The deposit is the paper's own data: the frozen tables, the external inputs and the
+per-sample count tables, about 1.2 GB. Tiers 2-4 are archival and optional.
 [`ZENODO.md`](ZENODO.md) says what and why; `deposit/stage.sh` assembles it.
 
 ```sh
-deposit/stage.sh --tier 1 /scratch/zenodo    # symlinks, instant, shows the shape
-deposit/stage.sh --copy   /scratch/zenodo    # the real tree
+deposit/stage.sh --tier 1 /scratch/zenodo           # symlinks, instant, shows the shape
+deposit/stage.sh --tier 1 --copy /scratch/zenodo    # the real tree
 ```
 
 ## Why a manifest and not submodules

@@ -10,13 +10,21 @@ Three archives hold this project between them, and they divide cleanly:
 | **GitHub** | the code | nine repositories, pinned by `manifest.tsv` |
 | **Zenodo** | everything neither of those can take | this file |
 
-Zenodo's share is the data that is neither raw reads nor code: the frozen tables the
-manuscript reads, the model outputs that cannot be cheaply recomputed, the tallies that
-bridge the reads to the fits, and the container image.
+**The deposit is tier 1: about 1.2 GB.** Tiers 2–4 are archival and optional, kept here
+because the question of what else *could* go up is worth having answered.
+
+Tier 1's scope is not a judgement call — the manuscript's own statement fixes it:
+
+> Processed data, including **the per-sample guide and barcode count tables**, **the
+> guide- and variant-level effect estimates**, and **the frozen inputs from which every
+> figure, table and number in this paper is generated**, are deposited at Zenodo.
+
+Three things named, three things deposited. Nothing else in the statement points at
+Zenodo: the reads go to SRA, the code to GitHub.
 
 ```sh
-deposit/stage.sh --tier 1 /scratch/zenodo       # look at the shape of it (symlinks, instant)
-deposit/stage.sh --copy   /scratch/zenodo       # the real thing, ~28 GB
+deposit/stage.sh --tier 1 /scratch/zenodo       # the deposit (symlinks, instant)
+deposit/stage.sh --tier 1 --copy /scratch/zenodo  # the real tree, ~1.2 GB
 deposit/stage.sh --checksums /scratch/zenodo    # SHA-256 for every file
 ```
 
@@ -24,13 +32,28 @@ deposit/stage.sh --checksums /scratch/zenodo    # SHA-256 for every file
 in the list that does not exist stops the run, because a deposit missing a file nobody
 noticed is worse than one that was never assembled.
 
-## The four tiers
+## Tier 1 — the deposit (1.2 GB)
 
-**Tier 1 — the manuscript's own data (231 MB).** `ms_final5/data/frozen/` (18 tables)
-and `ms_final5/data/external/`. With these plus the repositories, a reader re-runs every
-analysis and figure in the paper without touching the upstream pipeline. *If only one
-tier is deposited, it is this one* — it is small, it is citable, and it is the tier that
-makes the paper's claims checkable.
+| | | |
+|---|---|---|
+| `ms_final5/data/frozen/` | 186 MB | the 18 tables every analysis and figure reads, including the guide- and variant-level effect estimates |
+| `ms_final5/data/external/` | 45 MB | wet-lab, Sanger, plate-reader, PDB and published-source inputs |
+| the four `*_long*.qs` | 953 MB | the per-sample guide and barcode count tables |
+
+With these plus the repositories, a reader re-runs every analysis and figure in the
+paper without touching the upstream pipeline.
+
+**The count tables are the longdata, not the tallies**, and the distinction is worth
+getting right. The longdata is gRNA × barcode × sample × count with timepoint and
+offset — 353,268 guides for 121725 — which is precisely what "per-sample guide and
+barcode count tables" names. The tally objects in tier 3 are 14 GB rather than 1 GB
+because they additionally carry read-level data that nothing downstream reads. The
+small file is the better answer to the sentence, not a compromise on it.
+
+One to note: `ms_final5/data/external/` is gitignored, so after publication the deposit
+is its only public copy.
+
+## Tiers 2–4 — archival, not required by the paper
 
 **Tier 2 — the inputs that rebuild the frozen tier (11 GB).** Everything in
 [`INPUTS.md`](INPUTS.md). Six files are most of the bulk: the ESM1b and ESM2 proteome
@@ -46,20 +69,24 @@ pinned by checksum against that release's archive, which is the stronger case �
 file is deposited for the same reason.
 
 **Tier 3 — the tallies (14 GB).** `CBE.tally.qs` for all three batches, plus
-121725's `guide_depletion.tally.qs` and 081626's `CBE.umiCountTable.qs`. These bridge
-SRA to the fits: the FASTQ → tally step is pinned code (`screenprep`), verified by
-rebuilding all three batches from the FASTQs in November 2026, but it is not cheap, and
-a reader who wants to start from counts rather than reads should not have to redo it.
+121725's `guide_depletion.tally.qs` and 081626's `CBE.umiCountTable.qs`. These sit
+between SRA and the tier 1 count tables. The FASTQ → tally step is pinned code
+(`screenprep`), verified by rebuilding all three batches from the FASTQs in November
+2026, so this tier is recomputable — just not quickly.
 
 **Tier 4 — the environment (2.8 GB).** `containers/baseeditor.sif`. Deliberately
 gitignored: the recipe (`containers/baseeditor.def`) belongs in git, the built image
 belongs here. The recipe pins the base image by digest, so the image can be rebuilt —
 but a built artifact with a hash is what "reproducible" means to someone five years out.
 
-**Total: about 28 GB**, which should fit one Zenodo record — confirm the per-record limit
-is still 50 GB before starting. If you would rather split it, the natural seam is tier 1
-on its own (small, citable, the thing the paper's data-availability statement points at)
-with tiers 2–4 as a second record.
+**Tiers 1–4 together are about 28 GB**, which should fit one Zenodo record if you ever
+want all of it — confirm the per-record limit is still 50 GB before starting.
+
+The case for depositing tier 2 some day is that most of it cannot be made again: the
+GPU-hours, the FoldX licence, the collaborator's phyloP, and the two pinned downloads
+whose releases are no longer retrievable. That is an argument for *backing it up*, which
+is a separate problem from publishing it — none of it is needed to check the paper, and
+a reader who wants to rebuild the frozen tier from scratch is better served by asking.
 
 ## What is deliberately not deposited
 
@@ -75,22 +102,23 @@ everything between them is pinned code.
 **`data/ospred/` and the yeastannot `pwm_delta` caches** — `INPUTS.md` marks both "not
 used by the paper".
 
-## Two things to settle before depositing
+## Two things to settle, both in tier 2 only
+
+Neither blocks the tier 1 deposit.
 
 1. **`phyloP_332.RDS` needs attribution.** It was computed by a collaborator
-   (332-species phyloP) and both the Methods and this record need their name and method.
-   It is in the staged tree, but it should not go up anonymously.
+   (332-species phyloP) and both the Methods and any record carrying it need their name
+   and method. It should not go up anonymously. Note the Methods attribution is owed
+   regardless of whether the file is ever deposited.
 2. **`provean_scores.RDS` has an unrecorded step.** The processing between the 2023 copy
    (151 MB, in the `yeast_ref` tree) and this one (106 MB) is not written down anywhere,
-   so the deposit would carry a file we cannot fully describe. Either reconstruct the
-   step or say plainly in the record that it is unrecorded.
-
-Neither blocks tiers 1, 3 or 4.
+   so a deposit would carry a file we cannot fully describe.
 
 ## After the DOIs exist
 
 The manuscript's data-availability statement is still a draft and names no DOI. Once
-Zenodo issues them, the statement needs the DOI(s), the repository URLs (the nine
-component repos are private today and must be made public or mirrored), and the SRA
-accession, which is already there. `ms_final5/data/external/` is gitignored, so the
-deposit is the only public copy of it.
+Zenodo issues them, the statement needs the data DOI, the code DOI (it promises both —
+"All code is available on GitHub and archived at Zenodo"), and the repository URLs. The
+nine component repositories are private today and have to be made public before any of
+that sentence is true; the SRA accession is already in place, but its release is held
+until 2027-09-24 and NCBI has to be told to release it on publication.

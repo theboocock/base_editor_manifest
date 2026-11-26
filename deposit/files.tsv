@@ -22,9 +22,23 @@
 #   data/ospred/, yeastannot pwm_delta caches   INPUTS.md marks both "not used by the
 #       paper".
 
-# ---- tier 1: the manuscript's own data -------------------------------------------
-1	PROJ	ms_final5/data/frozen	The 18 frozen tables every analysis and figure reads
+# ---- tier 1: what the paper's availability statement promises ---------------------
+# TIER 1 IS THE DEPOSIT. Tiers 2-4 below are archival and optional (user, 2026-11-25:
+# "zenodo just needs the paper data"). The scope of tier 1 is not a judgement call: the
+# manuscript's statement says Zenodo holds "the per-sample guide and barcode count
+# tables, the guide- and variant-level effect estimates, and the frozen inputs from
+# which every figure, table and number in this paper is generated". That sentence names
+# three things, and all three are here.
+1	PROJ	ms_final5/data/frozen	The 18 frozen tables every analysis and figure reads (incl. the effect estimates)
 1	PROJ	ms_final5/data/external	Wet-lab, Sanger, plate-reader, PDB and published-source inputs
+# The per-sample count tables. These are the LONGDATA, not the tallies: gRNA x barcode x
+# sample x count (plus timepoint and offset), 353,268 guides for 121725. That is exactly
+# what the statement promises, and it is 1 GB rather than the 14 GB of tally objects in
+# tier 3, which additionally carry read-level data nothing downstream reads.
+1	DATA	data/121725_BE/CBE_longdata.qs	121725 per-sample guide x barcode counts (min30min3)
+1	DATA	data/042326_BE/CBE_longdata.qs	042326 per-sample guide x barcode counts (min30min3)
+1	DATA	data/081626_BE/CBE_GLUafterGAL_long.qs	081626 glucose-arm per-sample guide x barcode counts
+1	PROJ	screenfit/results/depletion/guide_depletion_longdata.qs	Guide-depletion arm, per-sample guide x barcode counts
 
 # ---- tier 2: the inputs that rebuild the frozen tier ------------------------------
 # The six large model outputs. None can be cheaply regenerated: Evo2 alone was about
