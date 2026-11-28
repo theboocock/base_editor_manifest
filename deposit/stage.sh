@@ -78,7 +78,10 @@ fi
 ## ---- stage ----------------------------------------------------------------------
 ## A missing path is fatal. The whole value of a deposit is that it is complete, and a
 ## run that quietly skipped three files looks exactly like one that did not.
-printf 'tier\tbytes\tdest\tnote\n' > "$OUT/MANIFEST.tsv"
+## `root` is carried through because the staged path alone is ambiguous: data/121725_BE/..
+## is relative to DATA_ROOT while ms_final5/data/frozen is relative to the projects root,
+## and a reader told only "goes to data/121725_BE/" cannot tell which tree that is.
+printf 'tier\tbytes\troot\tdest\tnote\n' > "$OUT/MANIFEST.tsv"
 n=0; miss=0; total=0
 while IFS=$'\t' read -r tier root path note; do
   case "$tier" in ''|\#*) continue ;; esac
@@ -101,7 +104,7 @@ while IFS=$'\t' read -r tier root path note; do
   if [ "$MODE" = copy ]; then cp -rL "$src" "$dest"; else ln -s "$(cd "$(dirname "$src")" && pwd)/$(basename "$src")" "$dest"; fi
 
   b=$(du -sLb "$src" 2>/dev/null | cut -f1)
-  printf '%s\t%s\t%s\t%s\n' "$tier" "$b" "tier$tier/$path" "$note" >> "$OUT/MANIFEST.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$tier" "$b" "$root" "tier$tier/$path" "$note" >> "$OUT/MANIFEST.tsv"
   printf '  %-6s %8s  %s\n' "tier$tier" "$(numfmt --to=iec --suffix=B "$b")" "$path"
   n=$((n+1)); total=$((total+b))
 done < "$LIST"
@@ -122,7 +125,7 @@ if [ $ZIP -eq 1 ]; then
   echo "[stage] bundling directories"
   zips=$OUT/upload; rm -rf "$zips"; mkdir -p "$zips"
   command -v zip >/dev/null || { echo "zip is not installed" >&2; exit 1; }
-  while IFS=$'\t' read -r tier b dest note; do
+  while IFS=$'\t' read -r tier b root dest note; do
     [ "$tier" = tier ] && continue
     src=$OUT/$dest
     if [ -d "$src" ]; then
