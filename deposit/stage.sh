@@ -4,12 +4,27 @@
 #     deposit/stage.sh /media/theboocock/scratch/zenodo            # all four tiers
 #     deposit/stage.sh --tier 1 /path/to/out                       # just the paper's data
 #     deposit/stage.sh --tier 1,3,4 --copy /path/to/out            # real files, not links
+#     deposit/stage.sh --tier 1 --copy --zip /path/to/out          # what you upload
 #     deposit/stage.sh --checksums /path/to/out                    # (re)write CHECKSUMS
 #
 # SYMLINKS BY DEFAULT, because the full deposit is about 28 GB and this is meant to be
 # run, looked at, and run again. Links let you see the shape of the deposit in a second
 # without moving a byte. Zenodo's uploader needs real files, so pass --copy for the run
 # you actually upload -- or point rsync -L at the linked tree, which is cheaper to resume.
+#
+# --zip BUNDLES EACH DIRECTORY AND LEAVES SINGLE FILES ALONE. Tier 1 is 220 files, and a
+# Zenodo record listing 220 files is one nobody can read. It is also not one archive:
+# that would force a reader who wants the 328 MB glucose arm to download 1.2 GB. The rule
+# splits them the way the data already does -- data/frozen (18 files) and data/external
+# (198) become one .zip each, the four count tables stay as named files. Six entries.
+#
+# ZIP RATHER THAN TAR.GZ, for one reason that matters here: Zenodo previews a .zip in the
+# browser, so a reader sees the file tree without downloading 176 MB to find out what is
+# in it. A .tar.gz is opaque until fetched. Compression is a side issue and is not
+# uniform -- measured on this deposit, data/external goes 46 -> 23 MB (153 of its 198
+# files are Sanger .ab1 traces), while data/frozen goes 186 -> 176 MB, because .qs is
+# already zstd-compressed. The count tables are left loose for the same reason: zipping
+# them would gain nothing and only hide their names.
 #
 # WHAT IT DOES NOT DO: upload. Depositing is a one-way, outward-facing act with a DOI on
 # the other side, and it needs a human looking at the record. This script gets the files
@@ -25,16 +40,25 @@ LIST=$HERE/files.tsv
 MODE=link
 TIERS=1,2,3,4
 ONLY_SUMS=0
+ZIP=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --copy)      MODE=copy; shift ;;
+    --zip)       ZIP=1; shift ;;
     --tier)      TIERS=$2; shift 2 ;;
     --checksums) ONLY_SUMS=1; shift ;;
-    -h|--help)   sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help)   sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     -*)          echo "unknown option: $1" >&2; exit 2 ;;
     *)           OUT=$1; shift ;;
   esac
 done
+## --zip reads what it archives, so it needs real files, not links into the source trees.
+## Zipping a tree of symlinks stores the links themselves and produces an archive full of
+## broken paths -- silently, which is the worst way for this to go wrong.
+if [ $ZIP -eq 1 ] && [ "$MODE" != copy ]; then
+  echo "--zip requires --copy: zipping a symlink tree archives the links, not the data" >&2
+  exit 2
+fi
 [ -n "${OUT:-}" ] || { sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 2; }
 
 [ -f "$LIST" ] || { echo "no file list at $LIST" >&2; exit 1; }
@@ -84,10 +108,49 @@ done < "$LIST"
 
 echo
 echo "[stage] $n entries, $(numfmt --to=iec --suffix=B "$total"), mode=$MODE -> $OUT"
-echo "[stage] manifest: $OUT/MANIFEST.tsv"
 if [ $miss -gt 0 ]; then
   echo "[stage] $miss MISSING -- the deposit is incomplete, see the lines above" >&2
   exit 1
 fi
-[ "$MODE" = copy ] && echo "[stage] now: $0 --checksums $OUT" || \
-  echo "[stage] links only. For the upload: rsync -aL $OUT/ <dest>/   (or re-run with --copy)"
+
+## ---- bundle ---------------------------------------------------------------------
+## Each staged DIRECTORY becomes one .zip named after it; staged FILES are left alone.
+## The zip is built from inside the tier directory so its internal paths start at the
+## directory's own name (frozen/..., not tier1/ms_final5/data/frozen/...), which is what
+## a reader expanding it expects.
+if [ $ZIP -eq 1 ]; then
+  echo "[stage] bundling directories"
+  zips=$OUT/upload; rm -rf "$zips"; mkdir -p "$zips"
+  command -v zip >/dev/null || { echo "zip is not installed" >&2; exit 1; }
+  while IFS=$'\t' read -r tier b dest note; do
+    [ "$tier" = tier ] && continue
+    src=$OUT/$dest
+    if [ -d "$src" ]; then
+      name=$(basename "$dest")
+      ( cd "$(dirname "$src")" && zip -qr "$zips/$name.zip" "$name" )
+      printf '  %8s -> %-8s %s.zip\n' "$(numfmt --to=iec --suffix=B "$b")" \
+        "$(numfmt --to=iec --suffix=B "$(stat -c%s "$zips/$name.zip")")" "$name"
+    else
+      ## PREFIXED WITH THE PARENT DIRECTORY, because the upload directory is flat and
+      ## basenames are not unique: 121725_BE/CBE_longdata.qs and 042326_BE/CBE_longdata.qs
+      ## are different batches with the same filename, and the first version of this step
+      ## silently overwrote one with the other -- six staged entries became five uploaded
+      ## files. The prefix also makes the name say which batch it is, which is the only
+      ## thing a reader sees in a Zenodo file listing.
+      name=$(basename "$(dirname "$dest")")_$(basename "$dest")
+      [ -e "$zips/$name" ] && { echo "name collision in the upload set: $name" >&2; exit 1; }
+      ln "$src" "$zips/$name" 2>/dev/null || cp "$src" "$zips/$name"
+      printf '  %8s    %-8s %s\n' "$(numfmt --to=iec --suffix=B "$b")" "(as is)" "$name"
+    fi
+  done < "$OUT/MANIFEST.tsv"
+  ## The count is asserted, not just printed: a bundling step that loses a file to a name
+  ## collision looks exactly like one that worked.
+  nz=$(find "$zips" -maxdepth 1 -type f | wc -l)
+  [ "$nz" -eq "$n" ] || { echo "[stage] bundled $nz files from $n entries -- something was lost" >&2; exit 1; }
+  echo "[stage] $nz files to upload, $(du -sh "$zips" | cut -f1) -> $zips"
+fi
+
+echo "[stage] manifest: $OUT/MANIFEST.tsv"
+if [ $ZIP -eq 1 ]; then echo "[stage] now: $0 --checksums $OUT/upload"
+elif [ "$MODE" = copy ]; then echo "[stage] now: $0 --checksums $OUT"
+else echo "[stage] links only. For the upload: rsync -aL $OUT/ <dest>/   (or re-run with --copy)"; fi

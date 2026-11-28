@@ -23,10 +23,38 @@ Three things named, three things deposited. Nothing else in the statement points
 Zenodo: the reads go to SRA, the code to GitHub.
 
 ```sh
-deposit/stage.sh --tier 1 /scratch/zenodo       # the deposit (symlinks, instant)
-deposit/stage.sh --tier 1 --copy /scratch/zenodo  # the real tree, ~1.2 GB
-deposit/stage.sh --checksums /scratch/zenodo    # SHA-256 for every file
+deposit/stage.sh --tier 1 /scratch/zenodo                  # look at it (symlinks, instant)
+deposit/stage.sh --tier 1 --copy --zip /scratch/zenodo     # what you upload
+deposit/stage.sh --checksums /scratch/zenodo/upload        # SHA-256 for each
 ```
+
+## What the upload actually is: six files
+
+Tier 1 is 220 files, and a Zenodo record listing 220 files is one nobody can read. It is
+also not *one* archive — that would make a reader who wants the 328 MB glucose arm
+download 1.2 GB. `--zip` splits them the way the data already does: each staged
+directory becomes one `.zip`, each staged file stays as it is.
+
+| upload | | |
+|---|---|---|
+| `frozen.zip` | 176 MB | 18 tables, incl. the effect estimates |
+| `external.zip` | 23 MB | 198 files: Sanger, wet-lab, plate-reader, PDB, published sources |
+| `121725_BE_CBE_longdata.qs` | 230 MB | per-sample guide × barcode counts |
+| `042326_BE_CBE_longdata.qs` | 249 MB | per-sample guide × barcode counts |
+| `081626_BE_CBE_GLUafterGAL_long.qs` | 328 MB | glucose arm |
+| `depletion_guide_depletion_longdata.qs` | 146 MB | guide-depletion arm |
+
+The count tables are prefixed with their batch because the upload directory is flat and
+their basenames are not unique — two batches both produce `CBE_longdata.qs`. The prefix
+is also the only thing telling a reader which batch a file is, since a Zenodo listing
+shows nothing but names.
+
+**ZIP, not tar.gz**, because Zenodo previews a `.zip` in the browser: a reader sees the
+file tree without downloading 176 MB to learn what is in it. Compression is secondary
+and is not uniform — `external` goes 46 → 23 MB (153 of its files are Sanger `.ab1`
+traces), `frozen` only 186 → 176 MB, because `.qs` is already zstd-compressed. The count
+tables are left loose for that same reason: zipping them would gain nothing and hide
+their names.
 
 `deposit/files.tsv` is the list; `deposit/stage.sh` reads it and stages the tree. A path
 in the list that does not exist stops the run, because a deposit missing a file nobody
