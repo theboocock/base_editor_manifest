@@ -126,7 +126,13 @@ if [ $ZIP -eq 1 ]; then
     [ "$tier" = tier ] && continue
     src=$OUT/$dest
     if [ -d "$src" ]; then
+      ## Same collision check as the file branch below, for the same reason: the upload
+      ## directory is flat, two staged directories can share a basename (qc/ is the
+      ## obvious one -- several image sets have one), and `zip` APPENDS to an existing
+      ## archive rather than failing, so a collision here would silently merge two
+      ## different directories into one .zip.
       name=$(basename "$dest")
+      [ -e "$zips/$name.zip" ] && { echo "name collision in the upload set: $name.zip" >&2; exit 1; }
       ( cd "$(dirname "$src")" && zip -qr "$zips/$name.zip" "$name" )
       printf '  %8s -> %-8s %s.zip\n' "$(numfmt --to=iec --suffix=B "$b")" \
         "$(numfmt --to=iec --suffix=B "$(stat -c%s "$zips/$name.zip")")" "$name"

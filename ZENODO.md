@@ -67,6 +67,7 @@ noticed is worse than one that was never assembled.
 | `ms_final5/data/frozen/` | 186 MB | the 18 tables every analysis and figure reads, including the guide- and variant-level effect estimates |
 | `ms_final5/data/external/` | 45 MB | wet-lab, Sanger, plate-reader, PDB and published-source inputs |
 | the four `*_long*.qs` | 953 MB | the per-sample guide and barcode count tables |
+| `UNG1_KO.zip` | 24 MB | the ADE1 red/white plate images and segmentation overlays |
 
 With these plus the repositories, a reader re-runs every analysis and figure in the
 paper without touching the upstream pipeline.
@@ -77,6 +78,20 @@ offset — 353,268 guides for 121725 — which is precisely what "per-sample gui
 barcode count tables" names. The tally objects in tier 3 are 14 GB rather than 1 GB
 because they additionally carry read-level data that nothing downstream reads. The
 small file is the better answer to the sentence, not a compromise on it.
+
+**The plate images are in because the call alone is not checkable.** `data/frozen/`
+carries `ung1_ko_colonies.csv`, the per-colony red/white classification behind the
+88.5%-vs-17.2% claim, but a reader given only that can re-read the answer, not test it.
+With the four plates, the pinned `plate-quant` reproduces it: verified 2026-11-27,
+segmentation exact on all four (748/1070/978/1154), the published threshold exact
+(pooled glucose mean -10.05, +3 SD = -6.62), and red calls within one colony per
+galactose plate.
+
+The earlier iPhone set of the same assay (2026-09-26) is deliberately **not** deposited.
+It is a genuine independent replication and it agrees -- 74.0% vs 10.2% against the rig's
+88.5% vs 17.2%, near-zero glucose controls in both -- but the paper reports the rig, and
+a record containing an experiment the paper never mentions raises a question it does not
+answer.
 
 One to note: `ms_final5/data/external/` is gitignored, so after publication the deposit
 is its only public copy.
