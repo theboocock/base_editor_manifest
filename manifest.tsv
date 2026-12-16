@@ -1,13 +1,23 @@
 # base-editor manuscript: every code component, at the commit this state was built from.
 # Regenerate the `commit` column with ./verify.sh --update; do not hand-edit it.
 #
+# NOT LISTED, AND DELIBERATELY SO: three components of this work are private, so a row
+# for them would put a dead github.com link in every record generated from this file,
+# including the Zenodo README. They are named here instead, with the commit each was used
+# at, because the provenance is worth recording even when the code is not published:
+#
+#   crisprDesigner  a4fb6910265ee8316ba448d4527b1a352b977421  designed the guide/repair-template array;
+#                   its design rules are stated in full in the Methods
+#   ampliconParser  a6eb3d325a051d2a9e91ea0d0344beb5716446f5  read parsing and barcode error correction;
+#                   Josh Bloom's code, used from a private fork, never ours to release. The nine
+#                   functions this work needs are vendored in screenprep.
+#   2025_jan        d712b883b3006b2be732875125e0d9d3d86a865a  the pipeline repo the frozen tier was
+#                   built from; the frozen tables themselves are in the Zenodo deposit
+#
 # order	name	url	ref	commit	role
-1	crisprDesigner	git@github.com:theboocock/crisprDesigner.git	custom-sequence-design	a4fb6910265ee8316ba448d4527b1a352b977421	designs the guide/repair-template array
-2	ampliconParser	git@github.com:theboocock/ampliconParser.git	be-manuscript	a6eb3d325a051d2a9e91ea0d0344beb5716446f5	read parsing, barcode error correction (Josh Bloom's; private fork)
-3	screenprep	git@github.com:theboocock/screenprep.git	master	da0f82745ad04fb474fc2bad4e3f60c95452462c	FASTQ -> .R1.fst -> tallies, per batch
-4	screenfit	git@github.com:theboocock/screenfit.git	master	60dee1a5de07510cb6aa742b912c07716eb76cb8	the count model: fepois + HC3, and the meta-analysis
-5	yeastannot	git@github.com:theboocock/yeastannot.git	main	dbc6ad82da957a814d0c586c30f34321ca4a6815	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
-6	yeastedit	git@github.com:theboocock/yeastedit.git	main	01c3c0ec811b4a7102a235d15ec3db7058ccadd7	base-editing mechanism: bystander burden, off-target load
-7	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
-8	2025_jan	git@github.com:theboocock/base_editor_analysis_2026.git	manuscript-raw	d712b883b3006b2be732875125e0d9d3d86a865a	the pipeline repo: caches, exploratory analysis, the frozen tier's source
-9	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	96be7af4e3fa91ca8df692398a5dc0a4d5eb268c	the manuscript tree: 65 analysis scripts, figures, the knit
+1	screenprep	git@github.com:theboocock/screenprep.git	master	08b5ace8c4e01464fc2abd66f3dda8fbb6e77b02	FASTQ -> .R1.fst -> tallies, per batch
+2	screenfit	git@github.com:theboocock/screenfit.git	master	439f84d3973ec271166a57eba89eb6f9f0343617	the count model: fepois + HC3, and the meta-analysis
+3	yeastannot	git@github.com:theboocock/yeastannot.git	main	dbc6ad82da957a814d0c586c30f34321ca4a6815	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
+4	yeastedit	git@github.com:theboocock/yeastedit.git	main	f997074743a3690360d9b1d4b35b66e3b201a636	base-editing mechanism: bystander burden, off-target load
+5	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
+6	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	4a2cba65f4eb7954de7ad144d08e005e8d959d76	the manuscript tree: 65 analysis scripts, figures, the knit

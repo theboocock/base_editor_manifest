@@ -209,7 +209,7 @@ done
 echo
 ## The manifest repository itself is not a row of manifest.tsv (it is the file's home), but
 ## the manuscript cites it, so the record links it too.
-echo "The commits above are pinned in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")), which rebuilds the analysis from raw reads to the manuscript."
+echo "The commits above are pinned in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")), which rebuilds the analysis from the deposited count tables to the manuscript."
 echo
 cat <<REPRO
 ## Reproducing the analyses
