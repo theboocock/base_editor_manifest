@@ -89,6 +89,21 @@ From: bioconductor/bioconductor_docker@sha256:e34177896c1579f66d48b756e4229b5823
     ## (via clusterProfiler) needs glpk; rtracklayer/VariantAnnotation need the
     ## compression trio. ImageMagick is also the figure-comparison tool the verification
     ## scripts use.
+    ##
+    ## FONTS-DEJAVU-CORE IS NOT COSMETIC, added 2026-12-15 after the first full
+    ## containerised run. None of the figures name a font family, so every one of them
+    ## draws in whatever ggplot2's "sans" resolves to, and systemfonts resolves that by
+    ## scanning the system font directories. Without this package the image has no DejaVu
+    ## in /usr/share/fonts and "sans" lands on NimbusSans-Regular.otf from urw-base35;
+    ## the host resolves it to /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf. The data
+    ## were identical either way -- 148 of 148 result files, max relative difference
+    ## 3.3e-10 -- but 54 of 55 figures differed pixel for pixel, in the lettering alone.
+    ## Verified before it was written here: binding the host's dejavu directory over
+    ## /usr/share/fonts/truetype/dejavu inside the image moves match_fonts("sans"),
+    ## ("serif") and ("mono") onto exactly the three files the host uses. Note that
+    ## fc-match already answered "DejaVu Sans" without this package, because conda's
+    ## pymol ships one at /opt/envs/analysis/fonts -- systemfonts does not look there,
+    ## so fc-match is not the check that matters.
     apt-get update -qq
     apt-get install -y --no-install-recommends \
         libcurl4-openssl-dev libssl-dev libxml2-dev libgit2-dev \
@@ -96,6 +111,7 @@ From: bioconductor/bioconductor_docker@sha256:e34177896c1579f66d48b756e4229b5823
         libpng-dev libjpeg-dev libtiff5-dev \
         libfreetype6-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev \
         libglpk-dev libgsl-dev libmagick++-dev imagemagick \
+        fonts-dejavu-core \
         bzip2 ca-certificates curl git
     rm -rf /var/lib/apt/lists/*
 
@@ -139,6 +155,25 @@ From: bioconductor/bioconductor_docker@sha256:e34177896c1579f66d48b756e4229b5823
     $MM create -y -p /opt/envs/popgen -c conda-forge -c bioconda \
         bcftools=1.14 ensembl-vep=115.2
 
+    ## (d) RNAfold, FOR ITS OWN SAKE AND PINNED, added 2026-12-15.
+    ## analysis/08_noncoding/05_scr1_structure_domains.R shells out to RNAfold for the
+    ## SCR1 structure that feeds Fig 2B-2D. Until today the image had never been asked
+    ## for it: a ViennaRNA arrived anyway, as a transitive dependency of ensembl-vep, at
+    ## 2.4.7 with build string py27_2 -- a 2019 package built against python 2.7, chosen
+    ## by a solver that was answering a different question. The host runs 2.7.2. The two
+    ## were checked rather than trusted: domain_map.csv, domain_tests.csv and
+    ## scr1_variants_annotated.csv come out byte-identical from both. So this env does
+    ## not fix a wrong number; it stops the version from being an accident, and it is
+    ## the version the paper's figures were made with.
+    ##
+    ## ITS OWN ENV, not a fourth spec added to (a). viennarna 2.7.2 solves cleanly beside
+    ## python 3.11 and pymol -- that was tried first -- but adding it would re-solve the
+    ## whole analysis env and could move packages the manuscript does run. RNAfold is a
+    ## command-line binary invoked by name, so it costs nothing to keep it apart; it
+    ## brings its own python 3.13 and nothing on PATH collides.
+    $MM create -y -p /opt/envs/rnafold -c conda-forge -c bioconda \
+        viennarna=2.7.2
+
     $MM clean -y --all
 
     ## ---- 4. R packages, from the tree's own pinned list ------------------------------
@@ -173,6 +208,13 @@ From: bioconductor/bioconductor_docker@sha256:e34177896c1579f66d48b756e4229b5823
     /opt/envs/reads/bin/flash2 --version | head -1
     /opt/envs/popgen/bin/bcftools --version | head -1
     /opt/envs/popgen/bin/vep --help 2>&1 | grep -m1 -i version || true
+    /opt/envs/rnafold/bin/RNAfold --version
+    ## The two resolutions the figures depend on, asserted at build time rather than
+    ## discovered in a run: "sans" must be DejaVu, and the RNAfold that PATH finds must
+    ## be the pinned 2.7.2 rather than the one ensembl-vep dragged in.
+    Rscript -e 'p <- systemfonts::match_fonts("sans")$path; cat("sans ->", p, "\n"); if (!grepl("DejaVuSans", p)) stop("sans did not resolve to DejaVu: ", p)'
+    PATH=/opt/envs/analysis/bin:/opt/envs/reads/bin:/opt/envs/rnafold/bin:/opt/envs/popgen/bin:$PATH \
+      sh -c 'command -v RNAfold; RNAfold --version | grep -q " 2\.7\.2$" || { echo "PATH RNAfold is not 2.7.2"; exit 1; }'
 
     chmod -R a+rX /opt
     mkdir -p /data /project /scratch
@@ -188,10 +230,17 @@ From: bioconductor/bioconductor_docker@sha256:e34177896c1579f66d48b756e4229b5823
 
 %environment
     export MAMBA_ROOT_PREFIX=/opt/conda
-    ## Analysis first, then the read tools, then the popgen pair: no binary name collides
-    ## between them, and this order puts the interpreter that HAS openpyxl ahead of any
-    ## other python on PATH.
-    export PATH=/opt/envs/analysis/bin:/opt/envs/reads/bin:/opt/envs/popgen/bin:$PATH
+    ## Analysis first, then the read tools, then RNAfold, then the popgen pair: no binary
+    ## name collides between them EXCEPT RNAfold, and that one is why rnafold sits ahead
+    ## of popgen -- ensembl-vep drags in viennarna 2.4.7, and the pinned 2.7.2 has to win.
+    ## This order also puts the interpreter that HAS openpyxl ahead of any other python
+    ## on PATH.
+    export PATH=/opt/envs/analysis/bin:/opt/envs/reads/bin:/opt/envs/rnafold/bin:/opt/envs/popgen/bin:$PATH
+    ## Named outright as well as left to PATH. 05_scr1_structure_domains.R reads
+    ## RNAFOLD_BIN first, then falls back to Sys.which("RNAfold"); either route reaches
+    ## the same binary, and setting it means a reader who inspects the environment can
+    ## see which RNAfold the figures came from without tracing PATH order.
+    export RNAFOLD_BIN=/opt/envs/rnafold/bin/RNAfold
     ## The three interpreters run_all.R gates on. Naming them is not optional: its default
     ## resolves the first python3 on PATH, which on the host is the one WITHOUT openpyxl.
     export MS5_PYTHON=/opt/envs/analysis/bin/python
