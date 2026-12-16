@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "upload_type": "dataset",
+    "title": "Data for: Genome-scale base editing reveals the functional effects of variants in yeast",
+    "description": "<p>Processed data for the base-editor manuscript, together with the software environment the analyses were run in.</p><p><b>Contents.</b> The 18 frozen analysis tables every figure and number is built from, including the guide- and variant-level effect estimates (<code>frozen.zip</code>); the external wet-lab, Sanger, plate-reader, PDB and published-source inputs (<code>external.zip</code>); the per-sample guide &times; barcode count tables for the three screen batches and the guide-depletion arm (the four <code>.qs</code> files); the ADE1 red/white plate images behind the UNG1 result (<code>UNG1_KO.zip</code>); and the Apptainer image of the full software environment with its package list (<code>containers_baseeditor.sif</code>, <code>containers_environment_versions.txt</code>).</p><p><b>Raw sequencing reads are not here.</b> They are in the NCBI Sequence Read Archive under BioProject PRJNA1560237.</p><p><b>Code</b> is on GitHub, pinned per component by the manifest repository; see README.md in this record.</p><p>README.md says where each file belongs in the analysis tree and gives the commands to put it there. CHECKSUMS carries SHA-256 for every file in the record.</p>",
+    "access_right": "open",
+    "license": "cc-by-4.0",
+    "prereserve_doi": true,
+    "creators": [
+      {
+        "name": "Boocock, James",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Crisman, Lauren",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Alamo Tapia, Leslie A.",
+        "affiliation": "Division of Basic Sciences, Fred Hutchinson Cancer Center, Seattle, WA, USA; University of Washington, Seattle, WA, USA"
+      },
+      {
+        "name": "Patel, Shivani",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Vo, Cindy",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Liu, Curtis",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Zhang, Preston",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Marquez, Heriberto",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA"
+      },
+      {
+        "name": "Bloom, Joshua S.",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA; Howard Hughes Medical Institute, Chevy Chase, MD, USA"
+      },
+      {
+        "name": "Kruglyak, Leonid",
+        "affiliation": "Department of Human Genetics, University of California, Los Angeles, CA, USA; Department of Biological Chemistry, University of California, Los Angeles, CA, USA; Howard Hughes Medical Institute, Chevy Chase, MD, USA"
+      }
+    ],
+    "related_identifiers": [
+      {
+        "identifier": "PRJNA1560237",
+        "relation": "isSupplementTo",
+        "scheme": "other",
+        "resource_type": "dataset"
+      }
+    ],
+    "keywords": [
+      "base editing",
+      "Saccharomyces cerevisiae",
+      "functional genomics",
+      "variant effect",
+      "CRISPR screen"
+    ]
+  }
+}

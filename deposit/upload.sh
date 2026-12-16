@@ -27,10 +27,14 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 HOST=https://zenodo.org
 DEP=""
+NEWVER=""
+CLEAR=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --sandbox)    HOST=https://sandbox.zenodo.org; shift ;;
     --deposition) DEP=$2; shift 2 ;;
+    --newversion) NEWVER=$2; shift 2 ;;
+    --clear-files) CLEAR=1; shift ;;
     -h|--help)    sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     -*)           echo "unknown option: $1" >&2; exit 2 ;;
     *)            DIR=$1; shift ;;
@@ -50,6 +54,46 @@ mapfile -t FILES < <(find "$DIR" -maxdepth 1 -type f | sort)
 [ ${#FILES[@]} -gt 0 ] || { echo "no files in $DIR" >&2; exit 1; }
 echo "[upload] $HOST"
 echo "[upload] ${#FILES[@]} files, $(du -sh "$DIR" | cut -f1)"
+
+## ---- new version of a PUBLISHED record ------------------------------------------
+## A published record cannot be edited; Zenodo makes a fresh draft that keeps the
+## concept DOI and gets its own version DOI. This is the ONLY correct route once a
+## record exists -- creating a second record would mint an unrelated DOI, and a paper
+## citing one while the data sat in the other is the failure this guards against.
+##
+## The new draft INHERITS every file of the previous version. Same-named files are
+## replaced by the upload below, but a file the old version had and this one does not
+## would survive and ship in the new version. --clear-files removes them first; without
+## it the script refuses to guess, and prints what it found.
+if [ -n "$NEWVER" ]; then
+  [ -z "$DEP" ] || { echo "--newversion and --deposition are alternatives" >&2; exit 2; }
+  echo "[upload] opening a new version of record $NEWVER"
+  resp=$(curl -sf "${auth[@]}" -X POST "$API/$NEWVER/actions/newversion") \
+    || { echo "could not open a new version of $NEWVER (is it yours, and published?)" >&2; exit 1; }
+  draft=$(echo "$resp" | jq -r '.links.latest_draft // empty')
+  [ -n "$draft" ] || { echo "no draft link in the response: $resp" >&2; exit 1; }
+  DEP=${draft##*/}
+  resp=$(curl -sf "${auth[@]}" "$API/$DEP")
+  mapfile -t inherited < <(echo "$resp" | jq -r '.files[]?.filename')
+  if [ ${#inherited[@]} -gt 0 ]; then
+    echo "[upload] the new draft inherited ${#inherited[@]} files from the previous version:"
+    printf '           %s\n' "${inherited[@]}"
+    if [ $CLEAR -eq 1 ]; then
+      echo "[upload] --clear-files: deleting them"
+      for fid in $(echo "$resp" | jq -r '.files[]?.id'); do
+        curl -sf "${auth[@]}" -X DELETE "$API/$DEP/files/$fid" >/dev/null \
+          || { echo "could not delete file $fid" >&2; exit 1; }
+      done
+      resp=$(curl -sf "${auth[@]}" "$API/$DEP")
+    else
+      echo "[upload] STOPPING. Same-named files would be replaced, but any other"
+      echo "         inherited file would ship in this version too. Re-run with"
+      echo "         --clear-files to start from an empty draft, or --deposition $DEP"
+      echo "         to add to it as it stands. Draft: $HOST/deposit/$DEP"
+      exit 3
+    fi
+  fi
+fi
 
 ## ---- the deposition -------------------------------------------------------------
 if [ -z "$DEP" ]; then
@@ -78,18 +122,17 @@ done
 ## ---- reserve the DOI -------------------------------------------------------------
 ## prereserve_doi is set through the metadata endpoint; the DOI comes back in the
 ## response and is the one the published record will carry.
+## The metadata is deposit/metadata.json, not a heredoc here: it is the record's public
+## face, it is the part most likely to need another pass, and a JSON file can be diffed
+## and reviewed. The title matches the manuscript's and the creators are the author list
+## in order. AFFILIATIONS AND ORCIDs ARE ABSENT, deliberately -- they are not recorded
+## anywhere in the tree, and a guessed affiliation on a permanent record is worse than a
+## missing one. Add them in the web form, with the licence, before publishing.
 echo "[upload] reserving the DOI"
-meta=$(cat <<'JSON'
-{"metadata":{
-  "upload_type":"dataset",
-  "title":"Data for: a genome-wide base-editing screen in Saccharomyces cerevisiae",
-  "description":"Processed data for the base-editor manuscript: the frozen analysis tables, the external wet-lab and published-source inputs, and the per-sample guide and barcode count tables. Raw reads are in the NCBI SRA under BioProject PRJNA1560237. See CHECKSUMS for SHA-256 of every file. TITLE, DESCRIPTION, CREATORS AND LICENCE ARE PLACEHOLDERS -- set them in the Zenodo web form before publishing.",
-  "access_right":"open",
-  "license":"cc-by-4.0",
-  "prereserve_doi":true
-}}
-JSON
-)
+META_FILE=${META_FILE:-$HERE/metadata.json}
+[ -f "$META_FILE" ] || { echo "no metadata file: $META_FILE" >&2; exit 1; }
+jq -e . "$META_FILE" >/dev/null || { echo "metadata is not valid JSON: $META_FILE" >&2; exit 1; }
+meta=$(cat "$META_FILE")
 resp=$(curl -sf "${auth[@]}" -H "Content-Type: application/json" \
          -X PUT "$API/$DEP" -d "$meta")
 DOI=$(echo "$resp" | jq -r '.metadata.prereserve_doi.doi // .doi // empty')
@@ -99,6 +142,8 @@ echo "[upload] deposition : $DEP"
 echo "[upload] reserved DOI: ${DOI:-<none returned>}"
 echo "[upload] draft       : $HOST/uploads/$DEP"
 echo
-echo "NOT PUBLISHED. The draft is private and editable. Before publishing, set the real"
-echo "title, authors and licence in the web form -- the ones above are placeholders."
-echo "Publish from the browser when the paper is accepted; this script will not do it."
+echo "NOT PUBLISHED. The draft is private and editable. Title, authors, description and"
+echo "keywords come from deposit/metadata.json; AFFILIATIONS AND ORCIDs ARE NOT SET, and"
+echo "the licence (CC-BY-4.0) is this script's choice, not a decision anyone recorded."
+echo "Check all four in the web form. Publish from the browser when the paper is"
+echo "accepted; this script will not do it."

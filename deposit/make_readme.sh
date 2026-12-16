@@ -22,24 +22,42 @@ UP=$OUT/upload
 
 ## The upload name for a staged entry, by the same rule stage.sh --zip uses: a directory
 ## becomes <basename>.zip, a file keeps <parent>_<basename>.
-upname() { local d=$1 isdir=$2
-  if [ "$isdir" = 1 ]; then echo "$(basename "$d").zip"
+## An `as` column in MANIFEST.tsv overrides both rules: stage.sh honours it when it
+## names the upload, so this must honour it too, or the README would list names the
+## upload directory does not contain and every row for them would be silently skipped.
+upname() { local d=$1 isdir=$2 as=${3:-}
+  if [ -n "$as" ]; then echo "$as"
+  elif [ "$isdir" = 1 ]; then echo "$(basename "$d").zip"
   else echo "$(basename "$(dirname "$d")")_$(basename "$d")"; fi; }
 
+## THE TITLE IS READ FROM THE MANUSCRIPT, not typed here: the first version carried a
+## paraphrase ("a genome-wide base-editing screen ...") that was not the paper's title.
+MS=${MS_RMD:-$(dirname "$HERE")/../ms_final5/manuscript.Rmd}
+[ -f "$MS" ] || { echo "no manuscript at $MS -- set MS_RMD" >&2; exit 1; }
+TITLE=$(sed -n 's/^title: *"\(.*\)" *$/\1/p' "$MS" | head -1)
+[ -n "$TITLE" ] || { echo "no title: line in $MS" >&2; exit 1; }
+
+## REPOSITORY LINKS COME FROM manifest.tsv, the pinned list, so each link points at the
+## commit the deposit was built against rather than at a branch that will move.
+## ssh remotes are rewritten to https, which is what a reader can click.
+MANIFEST=$(dirname "$HERE")/manifest.tsv
+[ -f "$MANIFEST" ] || { echo "no manifest.tsv at $MANIFEST" >&2; exit 1; }
+https() { echo "$1" | sed -E 's#^git@github.com:#https://github.com/#; s#\.git$##'; }
+repo_url() { awk -F'\t' -v n="$1" '$2==n {print $3}' "$MANIFEST"; }
+repo_sha() { awk -F'\t' -v n="$1" '$2==n {print $5}' "$MANIFEST"; }
+pinned() { echo "$(https "$(repo_url "$1")")/tree/$(repo_sha "$1")"; }
+
 {
+echo "# Data for: $TITLE"
 cat <<'HEAD'
-# Data for: a genome-wide base-editing screen in *Saccharomyces cerevisiae*
 
 Processed data for the manuscript. Three archives hold this project between them:
 
 | | holds | where |
 |---|---|---|
 | **NCBI SRA** | the raw sequencing reads | BioProject `PRJNA1560237` |
-| **GitHub / Zenodo** | the code, pinned per component | see the paper's data-availability statement |
+| **GitHub** | the code, pinned per component | [Code](#code), below |
 | **this record** | everything neither of those can take | below |
-
-> **Placeholder notice.** The title, author list and licence of this Zenodo record are
-> placeholders until the record is published. The file contents are final.
 
 ## Files
 
@@ -51,10 +69,10 @@ and reference data live in.
 HEAD
 
 printf '| upload | size | goes to | what it is |\n|---|---|---|---|\n'
-while IFS=$'\t' read -r tier b root dest note; do
+while IFS=$'\t' read -r tier b root dest note as; do
   [ "$tier" = tier ] && continue
   isdir=0; [ -d "$OUT/$dest" ] && isdir=1
-  nm=$(upname "$dest" "$isdir")
+  nm=$(upname "$dest" "$isdir" "$as")
   [ -e "$UP/$nm" ] || continue
   ## dest is tier<N>/<original path>; strip the tier prefix to show the real destination.
   where=${dest#tier*/}
@@ -92,10 +110,10 @@ MID
 ## disagree. A directory is unzipped into its PARENT (the archive supplies the last
 ## component); a file is moved back to its ORIGINAL basename, undoing the batch prefix
 ## the flat upload directory forced on it.
-while IFS=$'\t' read -r tier b root dest note; do
+while IFS=$'\t' read -r tier b root dest note as; do
   [ "$tier" = tier ] && continue
   isdir=0; [ -d "$OUT/$dest" ] && isdir=1
-  nm=$(upname "$dest" "$isdir")
+  nm=$(upname "$dest" "$isdir" "$as")
   [ -e "$UP/$nm" ] || continue
   rel=${dest#tier*/}
   parent=$(dirname "$rel")
@@ -107,15 +125,22 @@ while IFS=$'\t' read -r tier b root dest note; do
   fi
 done < "$MAN"
 
-cat <<'TAIL'
-```
+## Counted from the staged tree, not typed: the hand-written "18 .qs tables" / "198 files"
+## were wrong (12 of the 18 are .qs; `ls external` lists 9 directories), and a reader
+## running the check would have concluded their download was broken.
+nfz=$(find "$OUT"/tier1/ms_final5/data/frozen -type f | wc -l)
+nex=$(find "$OUT"/tier1/ms_final5/data/external -type f | wc -l)
+cat <<CHECK
+\`\`\`
 
 Then check that the tree looks right:
 
-```sh
-ls "$PROJ"/ms_final5/data/frozen | head     # 18 .qs tables
-ls "$PROJ"/ms_final5/data/external | wc -l  # 198 files
-```
+\`\`\`sh
+find "\$PROJ"/ms_final5/data/frozen -type f | wc -l     # $nfz
+find "\$PROJ"/ms_final5/data/external -type f | wc -l   # $nex
+\`\`\`
+CHECK
+cat <<'TAIL'
 
 ## Verifying
 
@@ -125,9 +150,73 @@ ls "$PROJ"/ms_final5/data/external | wc -l  # 198 files
 sha256sum -c CHECKSUMS
 ```
 
+TAIL
+## THE SOFTWARE ENVIRONMENT, described only if the image is in this upload set, so a
+## deposit staged without it does not advertise a file it lacks.
+SIFUP=containers_baseeditor.sif
+VERUP=containers_environment_versions.txt
+if [ -e "$UP/$SIFUP" ]; then
+  R_VER=$(sed -n 's/^R version \([0-9.]*\).*/\1/p' "$UP/$VERUP" 2>/dev/null | head -1)
+  N_R=$(awk '/^## R packages/{f=1;next} /^##/{f=0} f&&NF' "$UP/$VERUP" 2>/dev/null | wc -l)
+  cat <<ENV
+## Software environment
+
+\`$SIFUP\` is an [Apptainer](https://apptainer.org) image holding the whole software
+environment: R ${R_VER:-4.5.2} with Bioconductor 3.22 and $N_R R packages from a dated CRAN
+snapshot, plus three conda environments (\`analysis\`, \`reads\`, \`popgen\`) for Python and the
+command-line read and population-genetics tools.
+
+**To see what is in it without downloading it**, read \`$VERUP\`. It lists every
+package in the image with its version: R packages, each conda environment (conda and pip
+installs listed separately), and the system packages. It was generated from the built
+image, not from the recipe, so it shows what was actually installed.
+
+**To use it:**
+
+\`\`\`sh
+apptainer exec $SIFUP R --version
+apptainer exec $SIFUP Rscript -e 'packageVersion("fixest")'
+apptainer shell $SIFUP                       # an interactive shell in the environment
+\`\`\`
+
+The image holds software only, no code or data. The project's own packages (screenfit,
+yeastannot, yeastedit, ampliconParser, primer3-panel) are not baked in; \`containers/run.sh\`
+in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")) installs them from the
+commits pinned below and binds the code and data folders into the container. The recipe
+that built the image is \`containers/baseeditor.def\` in the same repository, with its
+Bioconductor base image pinned by digest; the image's SHA-256 is recorded at the top of
+\`$VERUP\`.
+
+The analyses in the paper were developed on R 4.5.1; the image, built afterwards, runs R
+4.5.2. The count model was checked to give identical results in both (estimates, standard
+errors, test statistics, p-values and dispersions over 60 guides, maximum absolute
+difference 0).
+
+ENV
+fi
+echo '## Code'
+echo
+echo 'Every component, linked at the commit this record was built against.'
+echo
+printf '| repository | commit | role |\n|---|---|---|\n'
+awk -F'\t' '!/^#/ && NF>=6' "$MANIFEST" | while IFS=$'\t' read -r ord name url ref sha role; do
+  u=$(https "$url")
+  ## "; private fork" is an internal note about where the fork lives, not something a
+  ## reader of the record needs.
+  role=${role/; private fork/}
+  printf '| [%s](%s) | [`%s`](%s/tree/%s) | %s |\n' "$name" "$u" "${sha:0:7}" "$u" "$sha" "$role"
+done
+echo
+## The manifest repository itself is not a row of manifest.tsv (it is the file's home), but
+## the manuscript cites it, so the record links it too.
+echo "The commits above are pinned in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")), which rebuilds the analysis from raw reads to the manuscript."
+echo
+cat <<REPRO
 ## Reproducing the analyses
 
-Clone the analysis repository at the commit the paper was built from, put `frozen/` and
+Clone [the analysis repository]($(pinned ms_final5)) at the commit the paper was built from, put \`frozen/\` and
+REPRO
+cat <<'TAIL'
 `external/` under `data/`, and run it. The frozen tier is the boundary by design: the 65
 analysis scripts read only `data/frozen/`, so nothing above needs the upstream pipeline.
 
@@ -140,7 +229,9 @@ timepoint and the offset used in the count model.
 `UNG1_KO.zip` holds the four plate photographs behind the *UNG1* editing-efficiency
 result, with the segmentation overlays. `frozen/ung1_ko_colonies.csv` is the per-colony
 call derived from them. To go from one to the other, install
-[plate-quant](https://github.com/theboocock/plate-quant) at the pinned commit and:
+TAIL
+echo "[plate-quant]($(pinned plate-quant)) at the pinned commit and:"
+cat <<'TAIL'
 
 ```sh
 platequant classify --manifest manifests/ung1_rig.csv --images ./UNG1_KO \

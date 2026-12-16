@@ -55,8 +55,32 @@ message(sprintf("[install] %d pinned packages in requirements.txt", length(want)
 ##   ampliconParser seqtrie (the one package NOT on conda-forge, which is why
 ##                  screenprep's environment.yml deliberately leaves R out), fst,
 ##                  fastmatch, collapse, stringfish
+##
+## The second group below is the one that cost a broken image. yeastedit and yeastannot
+## declare these in Suggests, not Imports, so `R CMD INSTALL` succeeds without them and
+## the image builds clean -- the failure only appears at RUN time, deep into run_all.R:
+##   xgboost   analysis/03_yeast_grna_model/03_top_features.R:27, a hard library() call
+##             on step 161. This is the one that stopped run_all.R completing in the
+##             image, and the only one of the group that run_all.R actually reaches.
+##   glmnet    yeastedit's elastic-net reference model, and
+##   gtools    beside it in eff_efficiency_models.R. Reached only through
+##             build_guide_efficiency_flags(), which nothing in analysis/, run_all.R or
+##             figures/ calls -- the deployed fit is read frozen. Installed anyway so the
+##             package's own code is runnable, not just the manuscript path through it.
+##   phangorn  yeastannot ref_3000_clades.R. A reference builder, likewise not on the
+##             run_all path.
+## Deliberately NOT here: cubar (yeastannot ref_synonymous_codon.R). The 2026-10-21
+## snapshot does not serve it, so adding it forces an install from the CRAN archive or
+## GitHub -- outside the snapshot, resolved against today's graph, which is the exact
+## thing this script exists to avoid. It builds a reference table that ships prebuilt and
+## is never rebuilt on the run_all path, so the snapshot keeps its guarantee and nothing
+## the manuscript reads is affected.
+## Deliberately NOT here either: crisprScore (yeastedit tools/crispr_tool_scores/01_build_scores.R).
+## It is Bioconductor and drags basilisk and a whole conda Python in for a score table
+## that ships prebuilt in the repo and is read, never rebuilt, by the manuscript path.
 EXTRA_CRAN <- c("broom", "pbapply", "sandwich",
-                "seqtrie", "fst", "fastmatch", "collapse", "stringfish")
+                "seqtrie", "fst", "fastmatch", "collapse", "stringfish",
+                "xgboost", "glmnet", "gtools", "phangorn")
 
 ## yeastannot imports GenomeInfoDb and it is NOT transitive any more: in Bioconductor
 ## 3.22 GenomicRanges depends on Seqinfo instead, so a library with GenomicRanges 1.62.1
@@ -128,7 +152,12 @@ if (length(gaps)) {
           paste(gaps, collapse = ", "))
   install.packages("remotes")
   for (p in gaps) {
-    v <- want[[p]]
+    ## `want` is an ATOMIC named vector, not a list, so want[["notthere"]] throws
+    ## "subscript out of bounds" rather than returning NULL. Every gap used to be a
+    ## requirements.txt package (qs), so the is.null() branch below was never reached and
+    ## the bug stayed latent until an EXTRA_CRAN package the snapshot does not serve
+    ## landed here and killed the build in %post.
+    v <- if (p %in% names(want)) unname(want[[p]]) else NULL
     message(sprintf("  archive %-20s %s", p, if (is.null(v)) "(latest)" else v))
     try(if (is.null(v)) remotes::install_github(paste0("cran/", p))
         else remotes::install_version(p, version = v, upgrade = "never", quiet = TRUE),

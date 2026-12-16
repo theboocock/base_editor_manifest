@@ -57,6 +57,27 @@
 # results/08_plate_imaging/UNG1_GROWTH. No script in ms_final5 reads any of them --
 # "Curtis Lui" appears in the manuscript only as an author-contribution line.
 1	DATA	data/plate_images/UNG1_KO	ADE1 red/white plates, backlit rig 2026-09-29, with segmentation overlays
+# The software environment (user, 2026-12-13: add the image "so people can see every
+# package"). Moved up from tier 4. The image is how a reader RUNS the environment; the
+# versions list is how they READ it without downloading 2.9 GB or installing Apptainer.
+# Checked before adding: the recipe embedded in the image differs from the committed
+# baseeditor.def only in comments and the digest pin on From:, which was taken from this
+# build, and install_r_packages.R is byte-identical.
+1	PROJ	base_editor_manifest/containers/baseeditor.sif	Apptainer image of the full software environment (R 4.5.2, Bioconductor 3.22, conda envs)
+1	PROJ	base_editor_manifest/containers/environment_versions.txt	Every package in the image, with versions, as plain text
+
+# The three artefacts the paper names by filename (user, 2026-12-14). None was in the
+# deposit and none is in git -- results/ is gitignored wholesale and so is the workbook
+# -- so a reader had no way to obtain a file the text told them to open. The fifth
+# column sets the upload name: without it `sanger` would upload as sanger.zip, and the
+# two tables would be prefixed with their results directory.
+#
+# sanger/ is ALSO inside external.zip. The duplication is deliberate: 16 MB buys the
+# reader the name the manuscript prints.
+1	PROJ	ms_final5/data/external/sanger	Colony-genotyping .ab1 traces, 16 targets	sanger_traces.zip
+1	PROJ	ms_final5/results/02_screen_design/06_guide_array_table/table_S5_guide_array.tsv.gz	Table S5: one row per synthesised oligo, too large for a worksheet	table_S5_guide_array.tsv.gz
+1	PROJ	ms_final5/results/12_replication/01_carbon_source_comparison/table_S13_variant_condition.tsv.gz	Table S13: per-variant glucose vs galactose comparison, too large for a worksheet	table_S13_variant_condition.tsv.gz
+1	PROJ	ms_final5/supplementary_tables.xlsx	The supplementary tables, S1-S16, one per tab (S5 and S13 ship beside it)	supplementary_tables.xlsx
 
 # ---- tier 2: the inputs that rebuild the frozen tier ------------------------------
 # The six large model outputs. None can be cheaply regenerated: Evo2 alone was about
@@ -100,4 +121,4 @@
 3	DATA	data/081626_BE/CBE.umiCountTable.qs	081626 UMI counts; only `make glu_unfiltered`'s default path reads this
 
 # ---- tier 4: the environment ------------------------------------------------------
-4	PROJ	base_editor_manifest/containers/baseeditor.sif	The built Apptainer image; baseeditor.def rebuilds it
+# (the image moved to tier 1 on 2026-12-13)

@@ -81,9 +81,16 @@ fi
 ## `root` is carried through because the staged path alone is ambiguous: data/121725_BE/..
 ## is relative to DATA_ROOT while ms_final5/data/frozen is relative to the projects root,
 ## and a reader told only "goes to data/121725_BE/" cannot tell which tree that is.
-printf 'tier\tbytes\troot\tdest\tnote\n' > "$OUT/MANIFEST.tsv"
+## The fifth column, `as`, is OPTIONAL and overrides the upload filename. It exists
+## because two of the names the manuscript promises a reader cannot be derived from the
+## path: `sanger_traces.zip` is a directory called `sanger`, and the two oversized
+## supplementary tables would otherwise be prefixed with their results directory
+## (06_guide_array_table_table_S5_guide_array.tsv.gz). A name a paper prints has to be
+## the name in the record, and deriving it was the only thing stopping these three from
+## being staged like everything else.
+printf 'tier\tbytes\troot\tdest\tnote\tas\n' > "$OUT/MANIFEST.tsv"
 n=0; miss=0; total=0
-while IFS=$'\t' read -r tier root path note; do
+while IFS=$'\t' read -r tier root path note as; do
   case "$tier" in ''|\#*) continue ;; esac
   case ",$TIERS," in *",$tier,"*) ;; *) continue ;; esac
 
@@ -104,7 +111,7 @@ while IFS=$'\t' read -r tier root path note; do
   if [ "$MODE" = copy ]; then cp -rL "$src" "$dest"; else ln -s "$(cd "$(dirname "$src")" && pwd)/$(basename "$src")" "$dest"; fi
 
   b=$(du -sLb "$src" 2>/dev/null | cut -f1)
-  printf '%s\t%s\t%s\t%s\t%s\n' "$tier" "$b" "$root" "tier$tier/$path" "$note" >> "$OUT/MANIFEST.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$b" "$root" "tier$tier/$path" "$note" "$as" >> "$OUT/MANIFEST.tsv"
   printf '  %-6s %8s  %s\n' "tier$tier" "$(numfmt --to=iec --suffix=B "$b")" "$path"
   n=$((n+1)); total=$((total+b))
 done < "$LIST"
@@ -125,7 +132,7 @@ if [ $ZIP -eq 1 ]; then
   echo "[stage] bundling directories"
   zips=$OUT/upload; rm -rf "$zips"; mkdir -p "$zips"
   command -v zip >/dev/null || { echo "zip is not installed" >&2; exit 1; }
-  while IFS=$'\t' read -r tier b root dest note; do
+  while IFS=$'\t' read -r tier b root dest note as; do
     [ "$tier" = tier ] && continue
     src=$OUT/$dest
     if [ -d "$src" ]; then
@@ -134,11 +141,15 @@ if [ $ZIP -eq 1 ]; then
       ## obvious one -- several image sets have one), and `zip` APPENDS to an existing
       ## archive rather than failing, so a collision here would silently merge two
       ## different directories into one .zip.
-      name=$(basename "$dest")
-      [ -e "$zips/$name.zip" ] && { echo "name collision in the upload set: $name.zip" >&2; exit 1; }
-      ( cd "$(dirname "$src")" && zip -qr "$zips/$name.zip" "$name" )
-      printf '  %8s -> %-8s %s.zip\n' "$(numfmt --to=iec --suffix=B "$b")" \
-        "$(numfmt --to=iec --suffix=B "$(stat -c%s "$zips/$name.zip")")" "$name"
+      dir=$(basename "$dest")
+      ## The archive's NAME may be overridden; its INTERNAL top directory is always the
+      ## staged directory's own name, so sanger_traces.zip still expands to sanger/,
+      ## which is the path the README tells the reader to unzip it into.
+      name=${as:-$dir.zip}
+      [ -e "$zips/$name" ] && { echo "name collision in the upload set: $name" >&2; exit 1; }
+      ( cd "$(dirname "$src")" && zip -qr "$zips/$name" "$dir" )
+      printf '  %8s -> %-8s %s\n' "$(numfmt --to=iec --suffix=B "$b")" \
+        "$(numfmt --to=iec --suffix=B "$(stat -c%s "$zips/$name")")" "$name"
     else
       ## PREFIXED WITH THE PARENT DIRECTORY, because the upload directory is flat and
       ## basenames are not unique: 121725_BE/CBE_longdata.qs and 042326_BE/CBE_longdata.qs
@@ -146,7 +157,7 @@ if [ $ZIP -eq 1 ]; then
       ## silently overwrote one with the other -- six staged entries became five uploaded
       ## files. The prefix also makes the name say which batch it is, which is the only
       ## thing a reader sees in a Zenodo file listing.
-      name=$(basename "$(dirname "$dest")")_$(basename "$dest")
+      name=${as:-$(basename "$(dirname "$dest")")_$(basename "$dest")}
       [ -e "$zips/$name" ] && { echo "name collision in the upload set: $name" >&2; exit 1; }
       ln "$src" "$zips/$name" 2>/dev/null || cp "$src" "$zips/$name"
       printf '  %8s    %-8s %s\n' "$(numfmt --to=iec --suffix=B "$b")" "(as is)" "$name"
