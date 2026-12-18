@@ -31,12 +31,12 @@
 # three things, and all three are here.
 1	PROJ	ms_final5/data/frozen	The 18 frozen tables every analysis and figure reads (incl. the effect estimates)
 # The sixth column drops a path from a staged directory. external.zip used to carry
-# its own copy of sanger/ -- all 152 raw reads -- while sanger_traces.zip carries the
-# 130 behind the calls in tables S8 and S16. Two archives disagreeing about what the
-# Sanger traces are is worse than either alone, so external.zip drops its copy and
-# sanger_traces.zip is the single answer. The raw reads are untouched in
-# ms_final5/data/external/sanger; they are just not deposited twice.
-1	PROJ	ms_final5/data/external	Wet-lab, plate-reader, PDB and published-source inputs; Sanger traces are in sanger_traces.zip	-	sanger
+# its own copy of sanger/ -- all 152 raw reads -- alongside the curated per-table
+# archives below, which hold the 130 behind the calls in tables S8 and S16. Archives
+# disagreeing about what the Sanger traces are is worse than any one of them, so
+# external.zip drops its copy and the per-table archives are the answer. The raw reads
+# are untouched in ms_final5/data/external/sanger; they are just not deposited twice.
+1	PROJ	ms_final5/data/external	Wet-lab, plate-reader, PDB and published-source inputs; Sanger traces are in the two table_S*_sanger_traces.zip archives	-	sanger
 # The per-sample count tables. These are the LONGDATA, not the tallies: gRNA x barcode x
 # sample x count (plus timepoint and offset), 353,268 guides for 121725. That is exactly
 # what the statement promises, and it is 1 GB rather than the 14 GB of tally objects in
@@ -89,7 +89,14 @@
 # adds the ten coupled-CRISPR IPL1 traces that are table S16, and writes the manifest
 # the table S8 legend promises. 130 traces and a manifest.csv, in place of 162 and none.
 # It is under results/, so run_all.R has to have run before stage.sh.
-1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/sanger	Colony-genotyping .ab1 traces for every call in tables S8 and S16, with a manifest	sanger_traces.zip
+# ONE ARCHIVE PER TABLE, named after it, the same rule as table_S5_guide_array.tsv.gz
+# and table_S13_variant_condition.tsv.gz: a legend names one file and a reader knows
+# what to fetch. These replace sanger_traces.zip, which served both tables and forced
+# each legend to cross-reference the other. No `as` override -- stage.sh names an
+# archive after the staged directory, so the directory name IS the deposited name,
+# and the two legends in manuscript.Rmd quote these names.
+1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/table_S8_sanger_traces	.ab1 traces behind every call in table S8, with a manifest linking each to its row
+1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/table_S16_sanger_traces	.ab1 traces behind every call in table S16, with a manifest linking each to its row
 1	PROJ	ms_final5/results/02_screen_design/06_guide_array_table/table_S5_guide_array.tsv.gz	Table S5: one row per synthesised oligo, too large for a worksheet	table_S5_guide_array.tsv.gz
 1	PROJ	ms_final5/results/12_replication/01_carbon_source_comparison/table_S13_variant_condition.tsv.gz	Table S13: per-variant glucose vs galactose comparison, too large for a worksheet	table_S13_variant_condition.tsv.gz
 1	PROJ	ms_final5/supplementary_tables.xlsx	The supplementary tables, S1-S16, one per tab (S5 and S13 ship beside it)	supplementary_tables.xlsx

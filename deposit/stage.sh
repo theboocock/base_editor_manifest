@@ -83,7 +83,7 @@ fi
 ## and a reader told only "goes to data/121725_BE/" cannot tell which tree that is.
 ## The fifth column, `as`, is OPTIONAL and overrides the upload filename. It exists
 ## because two of the names the manuscript promises a reader cannot be derived from the
-## path: `sanger_traces.zip` is a directory called `sanger`, and the two oversized
+## path: `table_S8_sanger_traces.zip` is a directory of the same name, and the two oversized
 ## supplementary tables would otherwise be prefixed with their results directory
 ## (06_guide_array_table_table_S5_guide_array.tsv.gz). A name a paper prints has to be
 ## the name in the record, and deriving it was the only thing stopping these three from
@@ -128,12 +128,12 @@ while IFS=$'\t' read -r tier root path note as ex; do
 
   ## SIXTH COLUMN, `ex`: a path inside the staged directory to drop, relative to it.
   ## Added 2026-12-17 for one case. sanger/ was being shipped twice -- once as
-  ## sanger_traces.zip, which is now the curated 130 traces behind the calls in tables
-  ## S8 and S16, and again inside external.zip, which carried all 152 raw reads
+  ## the per-table archives, which are the curated 130 traces behind the calls in
+  ## tables S8 and S16, and again inside external.zip, which carried all 152 raw reads
   ## including the superseded re-reads and the ones that produced no call. Two archives
   ## under two names disagreeing about what "the Sanger traces" are is worse than
-  ## either alone, so external.zip drops its copy and sanger_traces.zip is the one
-  ## answer. The raw reads stay in data/external/sanger, which is where lab history
+  ## either alone, so external.zip drops its copy and the per-table archives are the
+  ## one answer. The raw reads stay in data/external/sanger, which is where lab history
   ## belongs; they are simply not deposited twice.
   ##
   ## Excluding is done HERE, not at zip time, so `du` below measures what actually
@@ -184,8 +184,9 @@ if [ $ZIP -eq 1 ]; then
       ## different directories into one .zip.
       dir=$(basename "$dest")
       ## The archive's NAME may be overridden; its INTERNAL top directory is always the
-      ## staged directory's own name, so sanger_traces.zip still expands to sanger/,
-      ## which is the path the README tells the reader to unzip it into.
+      ## staged directory's own name, so table_S8_sanger_traces.zip expands to a
+      ## directory of that name, which is the path the README tells the reader to unzip
+      ## it into.
       name=${as:-$dir.zip}
       [ -e "$zips/$name" ] && { echo "name collision in the upload set: $name" >&2; exit 1; }
       ( cd "$(dirname "$src")" && zip -qr "$zips/$name" "$dir" )
