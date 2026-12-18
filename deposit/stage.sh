@@ -90,9 +90,17 @@ fi
 ## being staged like everything else.
 printf 'tier\tbytes\troot\tdest\tnote\tas\n' > "$OUT/MANIFEST.tsv"
 n=0; miss=0; total=0
-while IFS=$'\t' read -r tier root path note as; do
+while IFS=$'\t' read -r tier root path note as ex; do
   case "$tier" in ''|\#*) continue ;; esac
   case ",$TIERS," in *",$tier,"*) ;; *) continue ;; esac
+
+  ## `-` IN THE as COLUMN MEANS "NO OVERRIDE", and it has to exist. IFS=$'\t' makes tab
+  ## an IFS *whitespace* character, so bash collapses runs of tabs and strips them at the
+  ## ends: a row written `path<TAB>note<TAB><TAB>sanger` to leave `as` empty is read with
+  ## as=sanger and ex empty, and the staging then tries to build an archive called
+  ## `sanger`. An empty column between two filled ones cannot be expressed this way, so
+  ## a row that needs `ex` but not `as` writes `-` and we clear it here.
+  [ "${as:-}" = "-" ] && as=""
 
   case "$root" in
     DATA) src=$DATA/$path ;;
@@ -108,9 +116,42 @@ while IFS=$'\t' read -r tier root path note as; do
   dest=$OUT/tier$tier/$path
   mkdir -p "$(dirname "$dest")"
   rm -rf "$dest"
-  if [ "$MODE" = copy ]; then cp -rL "$src" "$dest"; else ln -s "$(cd "$(dirname "$src")" && pwd)/$(basename "$src")" "$dest"; fi
+  ## An entry with an exclusion is ALWAYS copied, whatever the mode. In link mode
+  ## $dest would be a symlink to the real tree and "rm -rf $dest/$ex" would delete the
+  ## source -- here, the actual data/external/sanger with every raw trace in it. Link
+  ## mode stays the default for everything else, so this costs one directory copy.
+  if [ "$MODE" = copy ] || [ -n "${ex:-}" ]; then
+    cp -rL "$src" "$dest"
+  else
+    ln -s "$(cd "$(dirname "$src")" && pwd)/$(basename "$src")" "$dest"
+  fi
 
-  b=$(du -sLb "$src" 2>/dev/null | cut -f1)
+  ## SIXTH COLUMN, `ex`: a path inside the staged directory to drop, relative to it.
+  ## Added 2026-12-17 for one case. sanger/ was being shipped twice -- once as
+  ## sanger_traces.zip, which is now the curated 130 traces behind the calls in tables
+  ## S8 and S16, and again inside external.zip, which carried all 152 raw reads
+  ## including the superseded re-reads and the ones that produced no call. Two archives
+  ## under two names disagreeing about what "the Sanger traces" are is worse than
+  ## either alone, so external.zip drops its copy and sanger_traces.zip is the one
+  ## answer. The raw reads stay in data/external/sanger, which is where lab history
+  ## belongs; they are simply not deposited twice.
+  ##
+  ## Excluding is done HERE, not at zip time, so `du` below measures what actually
+  ## ships. Measuring before the exclusion would put a byte count in MANIFEST.tsv that
+  ## no file in the upload has, and MANIFEST.tsv is what CHECKSUMS is checked against.
+  if [ -n "${ex:-}" ]; then
+    ## Belt and braces: the copy above is unconditional for these entries, so $dest
+    ## cannot be a symlink here. If it ever is, stop rather than delete the source.
+    [ -L "$dest" ] && { echo "  refusing to prune a symlinked $path" >&2; exit 1; }
+    if [ ! -e "$dest/$ex" ]; then
+      echo "  EXCLUDE MISSING  $path/$ex -- the rule is stale" >&2; miss=$((miss+1)); continue
+    fi
+    rm -rf "$dest/$ex"
+    printf '  %-6s %8s  %s\n' "" "excluded" "$path/$ex"
+  fi
+
+  ## $dest, not $src: after an exclusion they differ, and it is $dest that is uploaded.
+  b=$(du -sLb "$dest" 2>/dev/null | cut -f1)
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$b" "$root" "tier$tier/$path" "$note" "$as" >> "$OUT/MANIFEST.tsv"
   printf '  %-6s %8s  %s\n' "tier$tier" "$(numfmt --to=iec --suffix=B "$b")" "$path"
   n=$((n+1)); total=$((total+b))
