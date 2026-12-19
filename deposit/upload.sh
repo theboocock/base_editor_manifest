@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     --deposition) DEP=$2; shift 2 ;;
     --newversion) NEWVER=$2; shift 2 ;;
     --clear-files) CLEAR=1; shift ;;
-    -h|--help)    sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help)    sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     -*)           echo "unknown option: $1" >&2; exit 2 ;;
     *)            DIR=$1; shift ;;
   esac
@@ -125,8 +125,8 @@ done
 ## The metadata is deposit/metadata.json, not a heredoc here: it is the record's public
 ## face, it is the part most likely to need another pass, and a JSON file can be diffed
 ## and reviewed. The title matches the manuscript's and the creators are the author list
-## in order. AFFILIATIONS AND ORCIDs ARE ABSENT, deliberately -- they are not recorded
-## anywhere in the tree, and a guessed affiliation on a permanent record is worse than a
+## in order, with their affiliations. ORCIDs are absent, deliberately: they are recorded
+## nowhere in the tree, and a guessed identifier on a permanent record is worse than a
 ## missing one. Add them in the web form, with the licence, before publishing.
 echo "[upload] reserving the DOI"
 META_FILE=${META_FILE:-$HERE/metadata.json}
@@ -143,7 +143,7 @@ echo "[upload] reserved DOI: ${DOI:-<none returned>}"
 echo "[upload] draft       : $HOST/uploads/$DEP"
 echo
 echo "NOT PUBLISHED. The draft is private and editable. Title, authors, description and"
-echo "keywords come from deposit/metadata.json; AFFILIATIONS AND ORCIDs ARE NOT SET, and"
+echo "keywords come from deposit/metadata.json; ORCIDs ARE NOT SET, and"
 echo "the licence (CC-BY-4.0) is this script's choice, not a decision anyone recorded."
 echo "Check all four in the web form. Publish from the browser when the paper is"
 echo "accepted; this script will not do it."

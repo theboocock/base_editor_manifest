@@ -217,7 +217,7 @@ cat <<REPRO
 Clone [the analysis repository]($(pinned ms_final5)) at the commit the paper was built from, put \`frozen/\` and
 REPRO
 cat <<'TAIL'
-`external/` under `data/`, and run it. The frozen tier is the boundary by design: the 65
+`external/` under `data/`, and run it. The frozen tier is the boundary by design: the 67
 analysis scripts read only `data/frozen/`, so nothing above needs the upstream pipeline.
 
 The per-sample count tables (`*_long*.qs`) sit one step further back, between the SRA

@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
     --zip)       ZIP=1; shift ;;
     --tier)      TIERS=$2; shift 2 ;;
     --checksums) ONLY_SUMS=1; shift ;;
-    -h|--help)   sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help)   sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     -*)          echo "unknown option: $1" >&2; exit 2 ;;
     *)           OUT=$1; shift ;;
   esac

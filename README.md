@@ -2,14 +2,17 @@
 
 Which commit of which repository the base-editor manuscript was built from.
 
-Nine components live in nine repositories. They are all on GitHub and each has its
-own history. This repository holds the two things none of them can: **which versions
-go together**, and **the build that combines them** into the manuscript's main table.
+Nine components went into this work, each with its own history. Six are pinned by
+rows below; the other three are private, and `manifest.tsv` names them in its header
+rather than giving them rows, so nothing generated from it carries a dead link.
+
+This repository holds the two things none of them can: **which versions go
+together**, and **the build that combines them** into the manuscript's main table.
 
 ```sh
 ./verify.sh                 # do the working copies match the manifest?
 ./verify.sh --update        # record where they actually are
-./bootstrap.sh ~/scratch/be # clone all nine at those exact commits
+./bootstrap.sh ~/scratch/be # clone the six pinned ones at those commits
 make main CACHE_TAG=<tag>   # design arm + join -> build/out/cbe_df.qs
 ```
 
@@ -28,8 +31,9 @@ packages were split. `build/links.sh` makes the per-machine symlinks the package
 need into 2025_jan's `data/` and `results/`. Set `CACHE_TAG` on any run that must not
 reuse variant-level caches built by other code (see `build/_common.R`).
 
-`bootstrap.sh` was last run end to end on 2026-11-10: **nine of nine** cloned and
-checked out at the pinned SHAs, 194 MB. If a component is missing or a SHA is not in
+`bootstrap.sh` was last run end to end on 2026-11-10, when all nine still had rows:
+**nine of nine** cloned and checked out at the pinned SHAs, 194 MB. It now clones the
+six that remain. If a component is missing or a SHA is not in
 its remote, it stops rather than falling back to the branch tip.
 
 ## The environment (`containers/`)
@@ -72,7 +76,7 @@ deposit/stage.sh --tier 1 --copy /scratch/zenodo    # the real tree
 ## Why a manifest and not submodules
 
 Submodules answer the same question and cost more: detached HEADs, a pointer-bump
-commit in here every time any of nine repos moves, and `--recursive` that people
+commit in here every time any of them moves, and `--recursive` that people
 forget. `2025_jan` already carries `plate_quant` as a submodule and the dirty-submodule
 cleanup was its own small project.
 
@@ -104,7 +108,7 @@ its `DESCRIPTION`.
      ▼
    data/frozen/             18 files, 189 MB — ships with the paper
      │
-     │  ms_final5           65 analysis scripts → figures → workbook → knit
+     │  ms_final5           67 analysis scripts → figures → workbook → knit
      ▼
    manuscript
 ```
@@ -134,8 +138,8 @@ the question that previously had no answer anywhere.
 ## Known gaps, recorded rather than hidden
 
 - **`2025_jan` has uncommitted work** — nine modified files under `R/` and `man/`,
-  plus untracked paths. `verify.sh` flags it `+dirty`, which means its SHA does not
-  fully describe that working tree.
+  plus untracked paths. It has no row in `manifest.tsv`, so `verify.sh` never visits
+  it; the SHA recorded in that file's header does not fully describe the tree it names.
 - **`crisprDesigner` cannot currently rebuild the array it designed.**
   `inst/original_scripts/crisprBEditorDesigner.R:335` writes `BE_array_101624.qs`;
   the packaged rewrite, `inst/scripts/design_base_editor_arrays.R`, stops at the
