@@ -3,8 +3,8 @@
 #
 #     deposit/make_readme.sh /scratch/zenodo        # the staging dir, not upload/
 #
-# GENERATED FROM MANIFEST.tsv, NOT HAND-WRITTEN, because the one thing this file must get
-# right is the thing most likely to rot: WHERE EACH UPLOAD GOES. Bundling flattens the
+# Generated from MANIFEST.tsv, not hand-written, because the one thing this file must get
+# right is the thing most likely to rot: where each upload goes. Bundling flattens the
 # tree -- `frozen.zip` expands to `frozen/`, and nothing in the upload set says it belongs
 # at ms_final5/data/frozen/. That mapping lives in MANIFEST.tsv, which stays behind in the
 # staging directory and is never uploaded. So it is read from there and written out here.
@@ -30,14 +30,14 @@ upname() { local d=$1 isdir=$2 as=${3:-}
   elif [ "$isdir" = 1 ]; then echo "$(basename "$d").zip"
   else echo "$(basename "$(dirname "$d")")_$(basename "$d")"; fi; }
 
-## THE TITLE IS READ FROM THE MANUSCRIPT, not typed here: the first version carried a
-## paraphrase ("a genome-wide base-editing screen ...") that was not the paper's title.
+## The title is read from the manuscript, not typed here: a paraphrase typed by hand
+## ("a genome-wide base-editing screen ...") is not the paper's title, and drifts from it.
 MS=${MS_RMD:-$(dirname "$HERE")/../ms_final5/manuscript.Rmd}
 [ -f "$MS" ] || { echo "no manuscript at $MS -- set MS_RMD" >&2; exit 1; }
 TITLE=$(sed -n 's/^title: *"\(.*\)" *$/\1/p' "$MS" | head -1)
 [ -n "$TITLE" ] || { echo "no title: line in $MS" >&2; exit 1; }
 
-## REPOSITORY LINKS COME FROM manifest.tsv, the pinned list, so each link points at the
+## Repository links come from manifest.tsv, the pinned list, so each link points at the
 ## commit the deposit was built against rather than at a branch that will move.
 ## ssh remotes are rewritten to https, which is what a reader can click.
 MANIFEST=$(dirname "$HERE")/manifest.tsv
@@ -125,9 +125,9 @@ while IFS=$'\t' read -r tier b root dest note as; do
   fi
 done < "$MAN"
 
-## Counted from the staged tree, not typed: the hand-written "18 .qs tables" / "198 files"
-## were wrong (12 of the 18 are .qs; `ls external` lists 9 directories), and a reader
-## running the check would have concluded their download was broken.
+## Counted from the staged tree, not typed: hand-written figures like "18 .qs tables" or
+## "198 files" go wrong (12 of the 18 are .qs; `ls external` lists 9 directories), and a
+## reader running the check would conclude their download was broken.
 nfz=$(find "$OUT"/tier1/ms_final5/data/frozen -type f | wc -l)
 nex=$(find "$OUT"/tier1/ms_final5/data/external -type f | wc -l)
 cat <<CHECK
@@ -151,7 +151,7 @@ sha256sum -c CHECKSUMS
 ```
 
 TAIL
-## THE SOFTWARE ENVIRONMENT, described only if the image is in this upload set, so a
+## The software environment, described only if the image is in this upload set, so a
 ## deposit staged without it does not advertise a file it lacks.
 SIFUP=containers_baseeditor.sif
 VERUP=containers_environment_versions.txt

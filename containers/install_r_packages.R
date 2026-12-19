@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 ## Install the tree's R dependencies inside the image, from ms_final5/requirements.txt.
 ##
-## WHY READ THAT FILE RATHER THAN RESTATE IT. requirements.txt already records every
+## Why read that file rather than restate it. requirements.txt already records every
 ## package and the version the manuscript was verified against, with the reasoning for the
 ## awkward ones (hexbin, which no static scan can find; GO.db and org.Sc.sgd.db, which are
 ## build-time only). A second copy inside the container definition is a list that goes
@@ -12,28 +12,28 @@
 ## any line of exactly two fields, "name version". That is the whole format.
 ##
 ## ---------------------------------------------------------------------------------
-## PIN THE SNAPSHOT DATE, NOT EACH PACKAGE. This is the second version of this script and
-## the first one was wrong in an instructive way.
+## Pin the snapshot date, not each package. The obvious approach does not work, and it
+## fails in a way worth knowing about.
 ##
-## It installed each CRAN package at its exact pinned version with
-## remotes::install_version(upgrade = "never"). Every install reported success and the
-## library was still broken: pinning dplyr 1.2.0 pulled a contemporaneous rlang (1.1.6),
+## It installs each CRAN package at its exact pinned version with
+## remotes::install_version(upgrade = "never"). Every install reports success and the
+## library is still broken: pinning dplyr 1.2.0 pulls a contemporaneous rlang (1.1.6),
 ## the Bioconductor 3.22 packages are current and ggtree requires rlang >= 1.1.7, so
-## ggtree, enrichplot and clusterProfiler failed to build -- and dplyr, qs2 and broom,
-## which had "installed" fine, would no longer LOAD, because their own dependency version
-## checks were now unsatisfiable. Per-package pinning picks versions one at a time out of
+## ggtree, enrichplot and clusterProfiler fail to build -- and dplyr, qs2 and broom,
+## which "installed" fine, will no longer load, because their own dependency version
+## checks are now unsatisfiable. Per-package pinning picks versions one at a time out of
 ## a graph whose edges are version constraints; it cannot see the graph.
 ##
 ## A dated repository snapshot can. Posit Package Manager serves CRAN as it stood on a
-## given day, so asking for the packages BY NAME against the snapshot that matches
+## given day, so asking for the packages by name against the snapshot that matches
 ## requirements.txt returns versions that are both close to the pins and mutually
 ## consistent -- which is what "broadly reproduces" needs, and what the per-package
-## approach could not deliver at any cost.
+## approach cannot deliver at any cost.
 ##
 ## SNAPSHOT_DATE is when requirements.txt was generated (its own header: "Generated
 ## 2026-10-21 by scanning library()/require()/pkg:: across the tree"). Versions are then
-## CHECKED against the list and differences reported, not enforced: the user's call,
-## 2026-11-24 -- exact versions are the ideal, a difference is not a failure.
+## checked against the list and differences reported, not enforced: exact versions are
+## the ideal, but a difference is recorded rather than treated as a failure.
 ## ---------------------------------------------------------------------------------
 
 SNAPSHOT_DATE <- "2026-10-21"
@@ -56,11 +56,11 @@ message(sprintf("[install] %d pinned packages in requirements.txt", length(want)
 ##                  screenprep's environment.yml deliberately leaves R out), fst,
 ##                  fastmatch, collapse, stringfish
 ##
-## The second group below is the one that cost a broken image. yeastedit and yeastannot
+## The second group below is the one that costs a broken image. yeastedit and yeastannot
 ## declare these in Suggests, not Imports, so `R CMD INSTALL` succeeds without them and
-## the image builds clean -- the failure only appears at RUN time, deep into run_all.R:
+## the image builds clean -- the failure only appears at run time, deep into run_all.R:
 ##   xgboost   analysis/03_yeast_grna_model/03_top_features.R:27, a hard library() call
-##             on step 161. This is the one that stopped run_all.R completing in the
+##             on step 161. This is the one that stops run_all.R completing in the
 ##             image, and the only one of the group that run_all.R actually reaches.
 ##   glmnet    yeastedit's elastic-net reference model, and
 ##   gtools    beside it in eff_efficiency_models.R. Reached only through
@@ -69,25 +69,25 @@ message(sprintf("[install] %d pinned packages in requirements.txt", length(want)
 ##             package's own code is runnable, not just the manuscript path through it.
 ##   phangorn  yeastannot ref_3000_clades.R. A reference builder, likewise not on the
 ##             run_all path.
-## Deliberately NOT here: cubar (yeastannot ref_synonymous_codon.R). The 2026-10-21
+## Deliberately not here: cubar (yeastannot ref_synonymous_codon.R). The 2026-10-21
 ## snapshot does not serve it, so adding it forces an install from the CRAN archive or
 ## GitHub -- outside the snapshot, resolved against today's graph, which is the exact
 ## thing this script exists to avoid. It builds a reference table that ships prebuilt and
 ## is never rebuilt on the run_all path, so the snapshot keeps its guarantee and nothing
 ## the manuscript reads is affected.
-## Deliberately NOT here either: crisprScore (yeastedit tools/crispr_tool_scores/01_build_scores.R).
+## Deliberately not here either: crisprScore (yeastedit tools/crispr_tool_scores/01_build_scores.R).
 ## It is Bioconductor and drags basilisk and a whole conda Python in for a score table
 ## that ships prebuilt in the repo and is read, never rebuilt, by the manuscript path.
 EXTRA_CRAN <- c("broom", "pbapply", "sandwich",
                 "seqtrie", "fst", "fastmatch", "collapse", "stringfish",
                 "xgboost", "glmnet", "gtools", "phangorn")
 
-## yeastannot imports GenomeInfoDb and it is NOT transitive any more: in Bioconductor
+## yeastannot imports GenomeInfoDb and it is not transitive any more: in Bioconductor
 ## 3.22 GenomicRanges depends on Seqinfo instead, so a library with GenomicRanges 1.62.1
-## installed has no GenomeInfoDb at all -- which is how the first image built cleanly and
-## then failed at `R CMD INSTALL yeastannot` with "dependency GenomeInfoDb is not
-## available". requirements.txt does not list it because on the host it arrived
-## transitively, back when it still did.
+## installed has no GenomeInfoDb at all -- so an image can build cleanly and then fail at
+## `R CMD INSTALL yeastannot` with "dependency GenomeInfoDb is not available".
+## requirements.txt does not list it because on the host it arrived transitively, back
+## when it still did.
 ##
 ## Anything else the private components import is already here (checked against both
 ## DESCRIPTIONs: AnnotationDbi, BiocGenerics, Biostrings, data.table, dplyr,
@@ -129,22 +129,22 @@ message(sprintf("[install] %d CRAN + %d extra, %d Bioconductor (release %s)",
                 BiocManager::version()))
 
 ## ---- install ------------------------------------------------------------------
-## By NAME, in one call each, so the resolver sees every constraint at once.
+## By name, in one call each, so the resolver sees every constraint at once.
 install.packages(unique(c(cran_want, EXTRA_CRAN)))
 BiocManager::install(unique(c(bioc_want, COMPONENT_BIOC)), update = FALSE, ask = FALSE)
 
 ## ---- archived packages, the narrow exception to the snapshot rule ------------------
-## `qs` 0.27.3 is ARCHIVED on CRAN -- qs2 succeeded it -- so no snapshot serves it as a
+## `qs` 0.27.3 is archived on CRAN -- qs2 succeeded it -- so no snapshot serves it as a
 ## current package ("package 'qs' is not available for this version of R") and the build
-## failed there. The tree still needs it: the shipped .qs files predate qs2, and
+## stops there. The tree still needs it: the shipped .qs files predate qs2, and
 ## screenfit's read_qs_any() and ampliconParser both read them through qs.
 ##
-## install_version() IS used here, and only here, because this is the case it is right
-## for: a LEAF package nothing else depends on. The failure mode that killed the previous
-## version of this script -- pinning a package that sits under half the graph and dragging
-## its dependencies back with it -- does not apply to a package with no reverse
-## dependencies in this set. Anything that lands in this list and is NOT a leaf should be
-## looked at rather than installed.
+## install_version() is used here, and only here, because this is the case it is right
+## for: a leaf package nothing else depends on. The failure mode described at the top of
+## this file -- pinning a package that sits under half the graph and dragging its
+## dependencies back with it -- does not apply to a package with no reverse dependencies
+## in this set. Anything that lands in this list and is not a leaf should be looked at
+## rather than installed.
 pending <- function(ps) ps[!vapply(ps, requireNamespace, logical(1), quietly = TRUE)]
 gaps <- pending(unique(c(cran_want, EXTRA_CRAN)))
 if (length(gaps)) {
@@ -152,11 +152,11 @@ if (length(gaps)) {
           paste(gaps, collapse = ", "))
   install.packages("remotes")
   for (p in gaps) {
-    ## `want` is an ATOMIC named vector, not a list, so want[["notthere"]] throws
-    ## "subscript out of bounds" rather than returning NULL. Every gap used to be a
-    ## requirements.txt package (qs), so the is.null() branch below was never reached and
-    ## the bug stayed latent until an EXTRA_CRAN package the snapshot does not serve
-    ## landed here and killed the build in %post.
+    ## `want` is an atomic named vector, not a list, so want[["notthere"]] throws
+    ## "subscript out of bounds" rather than returning NULL -- hence the membership test
+    ## rather than a bare lookup. The gaps are usually requirements.txt packages (qs),
+    ## which have an entry; an EXTRA_CRAN package the snapshot does not serve has none,
+    ## and without this test it kills the build in %post.
     v <- if (p %in% names(want)) unname(want[[p]]) else NULL
     message(sprintf("  archive %-20s %s", p, if (is.null(v)) "(latest)" else v))
     try(if (is.null(v)) remotes::install_github(paste0("cran/", p))
@@ -166,9 +166,9 @@ if (length(gaps)) {
 }
 
 ## ---- verify ------------------------------------------------------------------
-## LOADABLE, not merely present. The first version of this script checked installation
-## and shipped a library where four packages could not be loaded; requireNamespace runs
-## the same dependency checks the pipeline will.
+## Loadable, not merely present. Checking installation alone will happily ship a library
+## where several packages cannot be loaded; requireNamespace runs the same dependency
+## checks the pipeline will.
 all_pkgs <- unique(c(names(want), EXTRA_CRAN, COMPONENT_BIOC))
 missing <- all_pkgs[!vapply(all_pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing)) stop("not installed or not loadable: ", paste(missing, collapse = ", "))

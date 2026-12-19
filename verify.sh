@@ -8,7 +8,7 @@
 # commit. Never hand-edit a SHA -- the whole value of this file is that it was
 # measured rather than typed.
 #
-# WORKING COPIES ARE FOUND BY NAME under the search root (default: the parent of this
+# Working copies are found by name under the search root (default: the parent of this
 # repository, override with $BE_ROOT). Two exceptions, because their directory name
 # differs from their component name: crisprDesigner lives at
 # crispr_designer/crisprDesigner, and plate-quant is a sibling of baseeditor/.
@@ -31,9 +31,9 @@ locate() {
 drift=0
 tmp="$(mktemp)"
 while IFS= read -r line; do
-  ## Comments and blank lines are copied WHOLE. Splitting them on tabs first kept only
-  ## the first field, so --update cut the column header "# order<TAB>name<TAB>..." down
-  ## to "# order".
+  ## Comments and blank lines are copied whole. Splitting them on tabs first keeps only
+  ## the first field, which would cut the column header "# order<TAB>name<TAB>..." down
+  ## to "# order" on every --update.
   if [[ "$line" =~ ^#|^$ ]]; then
     printf '%s\n' "$line" >> "$tmp"; continue
   fi

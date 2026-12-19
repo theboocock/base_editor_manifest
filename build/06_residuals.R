@@ -8,7 +8,7 @@
 ##   provean_stop_proxy  98 rows
 ##   any_overlap_is_essential 99 rows
 ##
-## Both of the latter two are suspected to be DATA-DEPENDENT rather than wrong:
+## Both of the latter two are suspected to be data-dependent rather than wrong:
 ## they are computed from whatever else is in the table, so a 2,400-guide subset
 ## answers them differently from the full 483,785-row build. If that is right they
 ## are not a port regression and will agree at scale. This checks it.

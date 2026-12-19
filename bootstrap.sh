@@ -6,13 +6,13 @@
 # The result is a directory of detached-HEAD checkouts: the state the manuscript was
 # built from, not whatever those branches have moved on to. That is the point.
 #
-# WHAT THIS DOES NOT GET YOU. Code only. The three things it cannot clone:
+# What this does not get you. Code only. The three things it cannot clone:
 #
 #   * the FASTQs            -- hoffman2, see screenprep/data/README.md
 #   * the read-level data   -- ~136 GB of .R1.fst, not in any repo
 #   * ms_final5/data/       -- 189 MB frozen tier, distributed alongside
 #
-# A fresh clone therefore builds nothing on its own. It tells you WHICH CODE, and
+# A fresh clone therefore builds nothing on its own. It tells you which code, and
 # that is the question this repository exists to answer.
 set -euo pipefail
 

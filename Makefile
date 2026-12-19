@@ -12,7 +12,7 @@
 #   make crispr-scores  published on-target scores; re-run only when the guide universe changes
 #   make offtarget-load genome-wide near-cognate site counts per callset guide (~1 h)
 #
-# TWO ARMS, NOT A CHAIN. Annotation does not depend on the screen, and the screen does
+# Two arms, not a chain. Annotation does not depend on the screen, and the screen does
 # not depend on annotation; they meet at the join, which is why
 # derive_cbe_tables_from_full() takes one argument from each:
 #
@@ -23,7 +23,7 @@
 #     FASTQ --> screenprep --> screenfit ---------+
 #              (ampliconParser)  counts->fits
 #
-# They have different rebuild triggers: the design arm when the GUIDE UNIVERSE changes,
+# They have different rebuild triggers: the design arm when the guide universe changes,
 # the screen arm when you refit.
 #
 # CACHE_TAG=<tag> scopes yeastannot/yeastedit's variant-level caches to their own

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Population inputs: af.txt and the VEP consequence table, from the 3,039-isolate SNP matrix.
 #
-# NOT RUN BY make. This records how 2025_jan/data/yeast_population/{af.txt,
+# Not run by make. This records how 2025_jan/data/yeast_population/{af.txt,
 # variant_effect_output.txt} were made (originally in projects/3000/data, January 2026).
 # The commands come from the provenance the tools wrote into their own outputs:
 #   - bcftools norm / annotate: the ##bcftools_*Command lines in output_multi_allelic_rename.vcf.gz

@@ -4,11 +4,10 @@
 ##                     (yeastannot): cbe_full_export.qs
 ##   02_callset.R      design arm x screen fits (screenfit's meta): cbe_df.qs
 ## The rest of this directory are the checks that compared these against the 2025_jan
-## build when the packages were split (moved here from the untracked baseeditor/pipeline/
-## on 2026-11-11).
+## build when the packages were split.
 ##
-## The CODE comes from the sibling working copies the manifest pins (load_all on
-## ../../yeastannot and ../../yeastedit -- run ../verify.sh first); the DATA still comes
+## The code comes from the sibling working copies the manifest pins (load_all on
+## ../../yeastannot and ../../yeastedit -- run ../verify.sh first); the data still comes
 ## from 2025_jan through the symlink tree links.sh makes, because neither package has had
 ## its literal data paths repointed yet (SPLIT_PLAN.md step 6).
 ##
@@ -24,7 +23,7 @@ BUILD <- local({
 })
 P <- normalizePath(file.path(BUILD, "..", ".."), mustWork = TRUE)
 ROOT <- Sys.getenv("SCREENFIT_DATA_ROOT", file.path(P, "2025_jan"))
-## THE CWD MUST BE build/. The packages still carry relative default paths
+## The cwd must be build/. The packages still carry relative default paths
 ## ("data/CBE_GUIDES/CBE_filtered.qs", "results/esm1b/..."), resolved against the
 ## working directory, and the symlink tree that satisfies them (links.sh) lives here.
 ## Pinning it means a driver behaves the same however it was invoked; relative outputs
@@ -45,7 +44,7 @@ suppressWarnings(suppressMessages({
 ## directory. Scope the cache per run: the default is one directory per user,
 ## which would let two variant sets overwrite each other's screened caches.
 ##
-## ONE DIRECTORY EACH, AND THEY ARE NOT INTERCHANGEABLE. yeastannot caches variant
+## One directory each, and they are not interchangeable. yeastannot caches variant
 ## annotations (a reference feature intersected with a variant set); yeastedit
 ## caches CRISPR artifacts keyed by gUID (bystander counts, guide efficiency
 ## flags, crisprScore output). Pointing both at one path is what silently dropped
@@ -53,10 +52,10 @@ suppressWarnings(suppressMessages({
 ## data in yeastannot's directory, found none, and skipped the joins without
 ## failing.
 ##
-## AND ONE DIRECTORY PER VARIANT SET, which is what CACHE_TAG is for. A screened
+## And one directory per variant set, which is what CACHE_TAG is for. A screened
 ## cache is a reference feature intersected with the caller's variants, so it is
 ## only valid for the variant set that built it -- but is_cache_stale() compares
-## it against its STATIC SOURCE (provean_scores.RDS, the mutfunc tsvs), which
+## it against its static source (provean_scores.RDS, the mutfunc tsvs), which
 ## never changes. A screen built from 2,400 guides therefore reports "fresh"
 ## forever, and a later full-scale run reuses it verbatim: 357,350 guides
 ## annotated from a 941-row PROVEAN screen, succeeding in hours and silently
@@ -68,12 +67,12 @@ suppressWarnings(suppressMessages({
 CACHE_TAG <- if (exists("CACHE_TAG", inherits = FALSE)) CACHE_TAG else
   Sys.getenv("PIPELINE_CACHE_TAG", "")
 ##
-## NOT EVERY CACHE IS VARIANT-SCOPED, and the ones that are not are the expensive
+## Not every cache is variant-scoped, and the ones that are not are the expensive
 ## ones. pwm_delta_snv.qs is 208 MB of per-site PWM deltas over the reference
 ## genome; yeast_var_annot_summary.qs is 96 MB. Those are keyed by genome
 ## position or by gene, identical whatever you assayed, and rebuilding them per
 ## tag would cost more than the tagging saves. They are linked into the tagged
-## directory instead, so one copy on disk serves every tag. Anything NOT on this
+## directory instead, so one copy on disk serves every tag. Anything not on this
 ## list is assumed variant-scoped and is rebuilt per tag, which is the safe
 ## default: a wrong rebuild costs time, a wrong reuse costs correctness.
 REFERENCE_CACHES <- list(
@@ -87,10 +86,9 @@ REFERENCE_CACHES <- list(
   ## load_ospred_scores() has no build path, so it is upstream data on the same
   ## footing as the data/ tree, not something this build regenerates.
   ## guide_efficiency_flags.csv is not here: build/00_guide_efficiency.R builds it into
-  ## the tagged cache (2026-11-16).
-  ## bystander_consequences.qs is built by 01_design_arm.R (2026-11-16).
+  ## the tagged cache, and bystander_consequences.qs is built by 01_design_arm.R.
   ## crispr_tool_scores.csv is not here either: `make crispr-scores` builds it into
-  ## build/out, and it is linked from there (BUILT_INPUTS, 2026-11-17).
+  ## build/out, and it is linked from there (see BUILT_INPUTS below).
   yeastedit  = c("ospred_scores.qs")
 )
 ## Built by an earlier make step into OUT and linked into the tagged cache, where the

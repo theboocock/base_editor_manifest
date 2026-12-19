@@ -1,16 +1,16 @@
 #!/usr/bin/env Rscript
-## DESIGN ARM via the REAL builder, on a subset INPUT.
+## Design arm via the real builder, on a subset input.
 ##
-## 01b_design_subset.R reimplemented load_cbe_full_export()'s middle by hand and
-## got it wrong three times: it passed the wrong shape to the screening loaders,
-## then passed a variant table that lacked aa_pos because the builder adds that
+## 01b_design_subset.R reimplements load_cbe_full_export()'s middle by hand, and
+## that is easy to get wrong: it is simple to pass the wrong shape to the
+## screening loaders, or a variant table lacking aa_pos, which the builder adds
 ## between annotating and joining. Reconstructing a 250-line function from the
 ## outside is the wrong approach.
 ##
-## This instead subsets the INPUT -- a 2,400-guide CBE_filtered.qs -- and runs the
+## This instead subsets the input -- a 2,400-guide CBE_filtered.qs -- and runs the
 ## real function unmodified. Whatever it does internally is then exactly what the
 ## full build does, and the only difference is how many rows go in.
-## A SUBSET DRIVER TAGS ITS CACHES. The screened caches this run writes are
+## A subset driver tags its caches. The screened caches this run writes are
 ## PROVEAN/SIFT/ESM restricted to 2,400 guides. Left in the shared directory
 ## they would be reused by the next full build, which is_cache_stale() cannot
 ## detect because it only compares against the static source files.

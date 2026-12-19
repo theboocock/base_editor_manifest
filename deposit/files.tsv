@@ -11,7 +11,7 @@
 # A path that does not exist stops the staging run rather than being skipped: a deposit
 # missing a file nobody noticed is worse than one that was never assembled.
 #
-# NOT HERE, DELIBERATELY:
+# Not here, deliberately:
 #   data/3000/output_multi_allelic.vcf.gz   25 GB, and published by someone else. Cite
 #       the 1011/3000-genomes paper. freeze/05's header ends "After this runs, nothing
 #       here needs it", and the thing it produces -- population_zygosity.tsv -- is in
@@ -23,21 +23,21 @@
 #       paper".
 
 # ---- tier 1: what the paper's availability statement promises ---------------------
-# TIER 1 IS THE DEPOSIT. Tiers 2-4 below are archival and optional (user, 2026-11-25:
-# "zenodo just needs the paper data"). The scope of tier 1 is not a judgement call: the
+# Tier 1 is the deposit; tiers 2-4 below are archival and optional, because what Zenodo
+# needs is the paper's data. The scope of tier 1 is not a judgement call: the
 # manuscript's statement says Zenodo holds "the per-sample guide and barcode count
 # tables, the guide- and variant-level effect estimates, and the frozen inputs from
 # which every figure, table and number in this paper is generated". That sentence names
 # three things, and all three are here.
 1	PROJ	ms_final5/data/frozen	The 18 frozen tables every analysis and figure reads (incl. the effect estimates)
-# The sixth column drops a path from a staged directory. external.zip used to carry
-# its own copy of sanger/ -- all 152 raw reads -- alongside the curated per-table
+# The sixth column drops a path from a staged directory. external.zip would otherwise
+# carry its own copy of sanger/ -- all 152 raw reads -- alongside the curated per-table
 # archives below, which hold the 130 behind the calls in tables S8 and S16. Archives
 # disagreeing about what the Sanger traces are is worse than any one of them, so
 # external.zip drops its copy and the per-table archives are the answer. The raw reads
 # are untouched in ms_final5/data/external/sanger; they are just not deposited twice.
 1	PROJ	ms_final5/data/external	Wet-lab, plate-reader, PDB and published-source inputs; Sanger traces are in the two table_S*_sanger_traces.zip archives	-	sanger
-# The per-sample count tables. These are the LONGDATA, not the tallies: gRNA x barcode x
+# The per-sample count tables. These are the longdata, not the tallies: gRNA x barcode x
 # sample x count (plus timepoint and offset), 353,268 guides for 121725. That is exactly
 # what the statement promises, and it is 1 GB rather than the 14 GB of tally objects in
 # tier 3, which additionally carry read-level data nothing downstream reads.
@@ -46,54 +46,54 @@
 1	DATA	data/081626_BE/CBE_GLUafterGAL_long.qs	081626 glucose-arm per-sample guide x barcode counts
 1	PROJ	screenfit/results/depletion/guide_depletion_longdata.qs	Guide-depletion arm, per-sample guide x barcode counts
 # The ADE1 red/white plate images. data/frozen/ung1_ko_colonies.csv is the per-colony
-# CALL; without the plates behind it the 88.5%-vs-17.2% claim cannot be checked by
+# call; without the plates behind it the 88.5%-vs-17.2% claim cannot be checked by
 # anyone outside, only re-read. plate-quant (pinned, MIT) reproduces it from these:
 # verified 2026-11-27, segmentation exact on all four plates (748/1070/978/1154), the
 # published threshold exact (pooled glucose mean -10.05, +3 SD = -6.62), red calls within
 # one colony per galactose plate.
 #
-# THE RIG SET ONLY (user, 2026-11-27: "no iphone images"). The earlier iPhone set
-# (data/plate_images/png, its qc/, and the IMG_*.HEIC originals, 2026-09-26) is a real
-# independent replication and agrees -- 74.0% vs 10.2% where the rig gives 88.5% vs
-# 17.2%, with the same near-zero glucose controls -- but the paper reports the rig, and
-# depositing an experiment the paper never mentions raises a question it does not answer.
-# It stays on disk, not in the record.
+# The rig set only. The earlier iPhone set (data/plate_images/png, its qc/, and the
+# IMG_*.HEIC originals, 2026-09-26) is a real independent replication and agrees --
+# 74.0% vs 10.2% where the rig gives 88.5% vs 17.2%, with the same near-zero glucose
+# controls -- but the paper reports the rig, and depositing an experiment the paper
+# never mentions raises a question it does not answer. It stays on disk, not in the
+# record.
 #
-# ALSO NOT INCLUDED: data/plate_images/{STE117,curtis_experiment} and
+# Also not included: data/plate_images/{STE117,curtis_experiment} and
 # results/08_plate_imaging/UNG1_GROWTH. No script in ms_final5 reads any of them --
 # "Curtis Lui" appears in the manuscript only as an author-contribution line.
 1	DATA	data/plate_images/UNG1_KO	ADE1 red/white plates, backlit rig 2026-09-29, with segmentation overlays
-# The software environment (user, 2026-12-13: add the image "so people can see every
-# package"). Moved up from tier 4. The image is how a reader RUNS the environment; the
-# versions list is how they READ it without downloading 2.9 GB or installing Apptainer.
+# The software environment, here rather than in tier 4 so that every package is visible.
+# The image is how a reader runs the environment; the versions list is how they read it
+# without downloading 2.9 GB or installing Apptainer.
 # Checked before adding: the recipe embedded in the image differs from the committed
 # baseeditor.def only in comments and the digest pin on From:, which was taken from this
 # build, and install_r_packages.R is byte-identical.
 1	PROJ	base_editor_manifest/containers/baseeditor.sif	Apptainer image of the full software environment (R 4.5.2, Bioconductor 3.22, conda envs)
 1	PROJ	base_editor_manifest/containers/environment_versions.txt	Every package in the image, with versions, as plain text
 
-# The three artefacts the paper names by filename (user, 2026-12-14). None was in the
-# deposit and none is in git -- results/ is gitignored wholesale and so is the workbook
-# -- so a reader had no way to obtain a file the text told them to open. The fifth
-# column sets the upload name: without it `sanger` would upload as sanger.zip, and the
-# two tables would be prefixed with their results directory.
+# The three artefacts the paper names by filename. None was in the deposit and none is
+# in git -- results/ is gitignored wholesale and so is the workbook -- so a reader had
+# no way to obtain a file the text told them to open. The fifth column sets the upload
+# name: without it `sanger` would upload as sanger.zip, and the two tables would be
+# prefixed with their results directory.
 #
-# sanger/ is ALSO inside external.zip. The duplication is deliberate: 16 MB buys the
+# sanger/ is also inside external.zip. The duplication is deliberate: 16 MB buys the
 # reader the name the manuscript prints.
 #
-# THE ARCHIVE IS BUILT, NOT THE RAW DIRECTORY, since 2026-12-17. Staging
-# ms_final5/data/external/sanger shipped all 152 base-editing traces when only 120 of
-# them have a row in table S8; the other 32 are superseded re-reads and reads that gave
-# no call. They are real lab history and they stay in data/external, but what the
-# supplement offers is the traces behind the calls. 12_trace_archive.R selects those,
-# adds the ten coupled-CRISPR IPL1 traces that are table S16, and writes the manifest
-# the table S8 legend promises. 130 traces and a manifest.csv, in place of 162 and none.
-# It is under results/, so run_all.R has to have run before stage.sh.
-# ONE ARCHIVE PER TABLE, named after it, the same rule as table_S5_guide_array.tsv.gz
+# The archive is built, not the raw directory. Staging ms_final5/data/external/sanger
+# would ship all 152 base-editing traces when only 120 of them have a row in table S8;
+# the other 32 are superseded re-reads and reads that gave no call. They are real lab
+# history and they stay in data/external, but what the supplement offers is the traces
+# behind the calls. 12_trace_archive.R selects those, adds the ten coupled-CRISPR IPL1
+# traces that are table S16, and writes the manifest the table S8 legend promises:
+# 130 traces and a manifest.csv, in place of 162 and none. It is under results/, so
+# run_all.R has to have run before stage.sh.
+# One archive per table, named after it, the same rule as table_S5_guide_array.tsv.gz
 # and table_S13_variant_condition.tsv.gz: a legend names one file and a reader knows
 # what to fetch. These replace sanger_traces.zip, which served both tables and forced
 # each legend to cross-reference the other. No `as` override -- stage.sh names an
-# archive after the staged directory, so the directory name IS the deposited name,
+# archive after the staged directory, so the directory name is the deposited name,
 # and the two legends in manuscript.Rmd quote these names.
 1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/table_S8_sanger_traces	.ab1 traces behind every call in table S8, with a manifest linking each to its row
 1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/table_S16_sanger_traces	.ab1 traces behind every call in table S16, with a manifest linking each to its row
@@ -119,10 +119,10 @@
 2	DATA	data/yeast_population/af.txt	Allele frequencies from the 3,039-isolate SNP matrix
 2	DATA	results/rnafold_ncrna/ncrna_fold_scores.tsv	RNAfold scores for ncRNAs (freeze/06 takes the SCR1 rows)
 2	DATA	results/08_plate_imaging/UNG1_KO/colonies_classified.csv	plate-quant colony calls for the UNG1 knockout
-# Pinned downloads. These are deposited rather than left to a re-download BECAUSE they
+# Pinned downloads. These are deposited rather than left to a re-download because they
 # are pinned: UniProt's REST endpoint serves only the current release, so re-running the
 # download script gets whatever is current and not the 2026_01 the paper used. For these
-# two the deposited file IS the record.
+# two the deposited file is the record.
 2	DATA	data/interpro	UniProt UP000002311 domains, release 2026_01 (has_strict_domain_hit)
 2	DATA	data/biogrid	BioGRID 5.0.257 yeast interactions (ppi_* columns)
 2	DATA	data/foldx/uniprot_orf_map.tsv	UniProt accession to ORF map (freeze/10)
@@ -143,4 +143,4 @@
 3	DATA	data/081626_BE/CBE.umiCountTable.qs	081626 UMI counts; only `make glu_unfiltered`'s default path reads this
 
 # ---- tier 4: the environment ------------------------------------------------------
-# (the image moved to tier 1 on 2026-12-13)
+# (empty: the image is staged in tier 1)

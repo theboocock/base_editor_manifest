@@ -6,7 +6,7 @@
 #     deposit/upload.sh           /scratch/zenodo/upload    # the real draft
 #     deposit/upload.sh --deposition 1234567 /scratch/zenodo/upload   # add to an existing draft
 #
-# IT RESERVES A DOI. IT DOES NOT PUBLISH. Those are different acts and only one of them
+# It reserves a DOI. It does not publish. Those are different acts and only one of them
 # can be undone:
 #
 #   RESERVE  the DOI string exists and is final, the record is a private draft, and the
@@ -19,9 +19,9 @@
 # accepted, open the draft and press Publish. A script that can publish is a script that
 # can publish by accident.
 #
-# REHEARSE ON SANDBOX FIRST. sandbox.zenodo.org is a full copy of Zenodo with its own
+# Rehearse on sandbox first. sandbox.zenodo.org is a full copy of Zenodo with its own
 # tokens and throwaway DOIs. A 1.2 GB upload is worth doing once where mistakes are free.
-# Sandbox tokens are NOT valid on the real site and vice versa.
+# Sandbox tokens are not valid on the real site and vice versa.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -55,13 +55,13 @@ mapfile -t FILES < <(find "$DIR" -maxdepth 1 -type f | sort)
 echo "[upload] $HOST"
 echo "[upload] ${#FILES[@]} files, $(du -sh "$DIR" | cut -f1)"
 
-## ---- new version of a PUBLISHED record ------------------------------------------
+## ---- new version of a published record ------------------------------------------
 ## A published record cannot be edited; Zenodo makes a fresh draft that keeps the
-## concept DOI and gets its own version DOI. This is the ONLY correct route once a
+## concept DOI and gets its own version DOI. This is the only correct route once a
 ## record exists -- creating a second record would mint an unrelated DOI, and a paper
 ## citing one while the data sat in the other is the failure this guards against.
 ##
-## The new draft INHERITS every file of the previous version. Same-named files are
+## The new draft inherits every file of the previous version. Same-named files are
 ## replaced by the upload below, but a file the old version had and this one does not
 ## would survive and ship in the new version. --clear-files removes them first; without
 ## it the script refuses to guess, and prints what it found.

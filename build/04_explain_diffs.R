@@ -43,9 +43,9 @@ say("\nCONSEQUENCE overall (ours vs shipped) -- must be identical:")
 print(table(ours = cons, shipped = g("CONSEQUENCE",".old"), useNA = "ifany"))
 
 ## ---- partition every differing column ---------------------------------------
-## THE DISCRIMINATOR IS "IS THE ROW NONCODING", not "did nearest_GENEID change".
+## The discriminator is "is the row noncoding", not "did nearest_GENEID change".
 ## The cds rule has two effects and the gene change is only the louder one: for a
-## locus whose assigned gene did NOT change, the distance still moves, because it
+## locus whose assigned gene did not change, the distance still moves, because it
 ## is now measured to the CDS span rather than to the gene body. A variant sitting
 ## in a 5'UTR used to score nearest_dist = 0 (inside the body) and now scores its
 ## real distance to the start codon. Scoring those as "unexplained" conflates the

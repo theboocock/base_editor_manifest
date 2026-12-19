@@ -4,16 +4,16 @@
 #
 #     containers/list_versions.sh            # reads ./baseeditor.sif
 #
-# WHY A TEXT FILE AS WELL AS THE IMAGE. The image is how you RUN the environment; this is
-# how you READ it. A reader who wants to know which fixest or which bowtie2 the paper used
+# Why a text file as well as the image. The image is how you run the environment; this is
+# how you read it. A reader who wants to know which fixest or which bowtie2 the paper used
 # should not have to download 2.9 GB and install Apptainer to find out. It goes into the
 # Zenodo deposit next to the image.
 #
-# READ FROM THE BUILT IMAGE, NOT FROM THE RECIPE. The recipe says what was asked for; a
+# Read from the built image, not from the recipe. The recipe says what was asked for; a
 # dated CRAN snapshot and conda's solver decide what was actually installed. Only the
 # image knows that.
 #
-# NOT IN THE IMAGE, and so not in this list: the project's own packages (screenfit,
+# Not in the image, and so not in this list: the project's own packages (screenfit,
 # yeastannot, yeastedit, ampliconParser, primer3-panel). run.sh installs those at run time
 # from the commits pinned in manifest.tsv.
 set -euo pipefail

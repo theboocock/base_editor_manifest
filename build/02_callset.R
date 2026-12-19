@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-## THE JOIN: design arm (annotated universe) x screen arm (per-guide fits) -> cbe_df.
+## The join: design arm (annotated universe) x screen arm (per-guide fits) -> cbe_df.
 ##
 ## derive_cbe_tables_from_full() takes one argument from each arm, which is the
 ## clearest statement that this is not a linear pipeline.
@@ -25,11 +25,11 @@ say("loading screen arm: %s", basename(META));  meta <- as.data.table(rq(META))
 ## rebuild the two annotation columns the join needs
 rg <- fread(RGL)$guide
 meta[, is_rguide := guide %chin% rg]
-## From this build's guide-efficiency step, not 2025_jan's cache (until 2026-11-16).
+## From this build's guide-efficiency step, not 2025_jan's cache.
 gd_raw <- rq(GDR)
 gd <- as.data.table(gd_raw)[, .(guide, good_guide)]
 meta <- merge(meta, gd, by = "guide", all.x = TRUE)
-## LEAVE THE UNMATCHED ONES NA. This used to coerce them to FALSE, which was the
+## Leave the unmatched ones NA. This used to coerce them to FALSE, which was the
 ## only coding-row disagreement left in the callset: 119 rows, every one of them
 ## ours FALSE against shipped NA, and every one a guide absent from
 ## guide_depletion.qs altogether. good_guide means "statistic < -3", so a guide
@@ -45,8 +45,7 @@ cbe_df <- mark_variant_representative(tables$cbe_df)
 qs2::qs_save(cbe_df, file.path(OUT, "cbe_df.qs"))
 say("\nwrote %s: %s rows", file.path(OUT, "cbe_df.qs"), format(nrow(cbe_df), big.mark = ","))
 ## rguide_df: the control guides with an estimate, the other table
-## derive_cbe_tables_from_full() returns. ms_final5/freeze/01 freezes it from here; until
-## 2026-11-17 it took 2025_jan's session cache (data/cache/rguide_df.qs).
+## derive_cbe_tables_from_full() returns. ms_final5/freeze/01 freezes it from here.
 qs2::qs_save(tables$rguide_df, file.path(OUT, "rguide_df.qs"))
 say("wrote %s: %s rows", file.path(OUT, "rguide_df.qs"), format(nrow(tables$rguide_df), big.mark = ","))
 
@@ -71,7 +70,7 @@ say("wrote %s: %s rows, %d prediction columns", file.path(OUT, "guide_depletion.
 ## guide per variant, missense + stop, a per-gene fixed effect and a class baseline, no
 ## editing covariates, inverse-variance weighted. This is the recipe of
 ## 2025_jan/ms_final3/_scaffolds/gene_score.R, which wrote cbe_gene_stat_joint_ms3.qs;
-## ported here 2026-11-18 (matches that file within 1e-8 on all 5,947 genes).
+## the port matches that file within 1e-8 on all 5,947 genes.
 gd <- as.data.table(cbe_df)[is_variant_rep == TRUE][
   CONSEQUENCE %in% c("nonsynonymous", "stop_gained") &
   !is.na(estimate) & !is.na(std.error) & std.error > 0 & !is.na(GENEID) &

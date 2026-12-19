@@ -7,18 +7,18 @@
 #     deposit/stage.sh --tier 1 --copy --zip /path/to/out          # what you upload
 #     deposit/stage.sh --checksums /path/to/out                    # (re)write CHECKSUMS
 #
-# SYMLINKS BY DEFAULT, because the full deposit is about 28 GB and this is meant to be
+# Symlinks by default, because the full deposit is about 28 GB and this is meant to be
 # run, looked at, and run again. Links let you see the shape of the deposit in a second
 # without moving a byte. Zenodo's uploader needs real files, so pass --copy for the run
 # you actually upload -- or point rsync -L at the linked tree, which is cheaper to resume.
 #
-# --zip BUNDLES EACH DIRECTORY AND LEAVES SINGLE FILES ALONE. Tier 1 is 220 files, and a
+# --zip bundles each directory and leaves single files alone. Tier 1 is 220 files, and a
 # Zenodo record listing 220 files is one nobody can read. It is also not one archive:
 # that would force a reader who wants the 328 MB glucose arm to download 1.2 GB. The rule
 # splits them the way the data already does -- data/frozen (18 files) and data/external
 # (198) become one .zip each, the four count tables stay as named files. Six entries.
 #
-# ZIP RATHER THAN TAR.GZ, for one reason that matters here: Zenodo previews a .zip in the
+# Zip rather than tar.gz, for one reason that matters here: Zenodo previews a .zip in the
 # browser, so a reader sees the file tree without downloading 176 MB to find out what is
 # in it. A .tar.gz is opaque until fetched. Compression is a side issue and is not
 # uniform -- measured on this deposit, data/external goes 46 -> 23 MB (153 of its 198
@@ -26,7 +26,7 @@
 # already zstd-compressed. The count tables are left loose for the same reason: zipping
 # them would gain nothing and only hide their names.
 #
-# WHAT IT DOES NOT DO: upload. Depositing is a one-way, outward-facing act with a DOI on
+# What it does not do: upload. Depositing is a one-way, outward-facing act with a DOI on
 # the other side, and it needs a human looking at the record. This script gets the files
 # into one place and tells you what is there.
 set -euo pipefail
@@ -81,7 +81,7 @@ fi
 ## `root` is carried through because the staged path alone is ambiguous: data/121725_BE/..
 ## is relative to DATA_ROOT while ms_final5/data/frozen is relative to the projects root,
 ## and a reader told only "goes to data/121725_BE/" cannot tell which tree that is.
-## The fifth column, `as`, is OPTIONAL and overrides the upload filename. It exists
+## The fifth column, `as`, is optional and overrides the upload filename. It exists
 ## because two of the names the manuscript promises a reader cannot be derived from the
 ## path: `table_S8_sanger_traces.zip` is a directory of the same name, and the two oversized
 ## supplementary tables would otherwise be prefixed with their results directory
@@ -94,7 +94,7 @@ while IFS=$'\t' read -r tier root path note as ex; do
   case "$tier" in ''|\#*) continue ;; esac
   case ",$TIERS," in *",$tier,"*) ;; *) continue ;; esac
 
-  ## `-` IN THE as COLUMN MEANS "NO OVERRIDE", and it has to exist. IFS=$'\t' makes tab
+  ## A `-` in the `as` column means "no override", and it has to exist. IFS=$'\t' makes tab
   ## an IFS *whitespace* character, so bash collapses runs of tabs and strips them at the
   ## ends: a row written `path<TAB>note<TAB><TAB>sanger` to leave `as` empty is read with
   ## as=sanger and ex empty, and the staging then tries to build an archive called
@@ -116,7 +116,7 @@ while IFS=$'\t' read -r tier root path note as ex; do
   dest=$OUT/tier$tier/$path
   mkdir -p "$(dirname "$dest")"
   rm -rf "$dest"
-  ## An entry with an exclusion is ALWAYS copied, whatever the mode. In link mode
+  ## An entry with an exclusion is always copied, whatever the mode. In link mode
   ## $dest would be a symlink to the real tree and "rm -rf $dest/$ex" would delete the
   ## source -- here, the actual data/external/sanger with every raw trace in it. Link
   ## mode stays the default for everything else, so this costs one directory copy.
@@ -126,17 +126,17 @@ while IFS=$'\t' read -r tier root path note as ex; do
     ln -s "$(cd "$(dirname "$src")" && pwd)/$(basename "$src")" "$dest"
   fi
 
-  ## SIXTH COLUMN, `ex`: a path inside the staged directory to drop, relative to it.
-  ## Added 2026-12-17 for one case. sanger/ was being shipped twice -- once as
-  ## the per-table archives, which are the curated 130 traces behind the calls in
-  ## tables S8 and S16, and again inside external.zip, which carried all 152 raw reads
+  ## Sixth column, `ex`: a path inside the staged directory to drop, relative to it.
+  ## It exists for one case. sanger/ would otherwise ship twice -- once as the
+  ## per-table archives, which are the curated 130 traces behind the calls in tables
+  ## S8 and S16, and again inside external.zip, which carries all 152 raw reads
   ## including the superseded re-reads and the ones that produced no call. Two archives
   ## under two names disagreeing about what "the Sanger traces" are is worse than
   ## either alone, so external.zip drops its copy and the per-table archives are the
   ## one answer. The raw reads stay in data/external/sanger, which is where lab history
   ## belongs; they are simply not deposited twice.
   ##
-  ## Excluding is done HERE, not at zip time, so `du` below measures what actually
+  ## Excluding is done here, not at zip time, so `du` below measures what actually
   ## ships. Measuring before the exclusion would put a byte count in MANIFEST.tsv that
   ## no file in the upload has, and MANIFEST.tsv is what CHECKSUMS is checked against.
   if [ -n "${ex:-}" ]; then
@@ -165,7 +165,7 @@ if [ $miss -gt 0 ]; then
 fi
 
 ## ---- bundle ---------------------------------------------------------------------
-## Each staged DIRECTORY becomes one .zip named after it; staged FILES are left alone.
+## Each staged directory becomes one .zip named after it; staged files are left alone.
 ## The zip is built from inside the tier directory so its internal paths start at the
 ## directory's own name (frozen/..., not tier1/ms_final5/data/frozen/...), which is what
 ## a reader expanding it expects.
@@ -183,7 +183,7 @@ if [ $ZIP -eq 1 ]; then
       ## archive rather than failing, so a collision here would silently merge two
       ## different directories into one .zip.
       dir=$(basename "$dest")
-      ## The archive's NAME may be overridden; its INTERNAL top directory is always the
+      ## The archive's name may be overridden; its internal top directory is always the
       ## staged directory's own name, so table_S8_sanger_traces.zip expands to a
       ## directory of that name, which is the path the README tells the reader to unzip
       ## it into.
@@ -193,10 +193,10 @@ if [ $ZIP -eq 1 ]; then
       printf '  %8s -> %-8s %s\n' "$(numfmt --to=iec --suffix=B "$b")" \
         "$(numfmt --to=iec --suffix=B "$(stat -c%s "$zips/$name")")" "$name"
     else
-      ## PREFIXED WITH THE PARENT DIRECTORY, because the upload directory is flat and
+      ## Prefixed with the parent directory, because the upload directory is flat and
       ## basenames are not unique: 121725_BE/CBE_longdata.qs and 042326_BE/CBE_longdata.qs
-      ## are different batches with the same filename, and the first version of this step
-      ## silently overwrote one with the other -- six staged entries became five uploaded
+      ## are different batches with the same filename, and without the prefix one would
+      ## silently overwrite the other -- six staged entries would become five uploaded
       ## files. The prefix also makes the name say which batch it is, which is the only
       ## thing a reader sees in a Zenodo file listing.
       name=${as:-$(basename "$(dirname "$dest")")_$(basename "$dest")}

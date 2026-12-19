@@ -6,7 +6,7 @@
 #     containers/run.sh make manuscript
 #     containers/run.sh bash                      # a shell in the environment
 #
-# WHAT IS BOUND, AND WHY NOT BAKED
+# What is bound, and why not baked
 #   $PROJECT  the projects root holding every component and 2025_jan. The components are
 #             private repos pinned per commit by manifest.tsv; baking them would put a
 #             deploy key in the image and pin it to one commit of each.
@@ -14,7 +14,7 @@
 #   $SCRATCH    where clean runs are built.
 #   $VEP_CACHE  optional; only inputs/population.sh needs it.
 #
-# THE PRIVATE R PACKAGES ARE INSTALLED HERE, NOT IN THE IMAGE. yeastannot, yeastedit and
+# The private R packages are installed here, not in the image. yeastannot, yeastedit and
 # ampliconParser are pinned by commit, so installing them into a host library
 # (containers/rlib) means the package version follows the pinned commit instead of the
 # image's build date. First run installs them; --refresh reinstalls after a pin changes.
@@ -42,7 +42,7 @@ BINDS=(-B "$PROJECT:/project" -B "$DATA_ROOT:/data")
 [ -n "$VEP_CACHE" ] && BINDS+=(-B "$VEP_CACHE:/vep")
 
 ## The environment every in-container call needs. Three of these exist because the tree
-## locates things by ABSOLUTE HOST PATH, which no bind can satisfy:
+## locates things by absolute host path, which no bind can satisfy:
 ##
 ##   MS_FINAL5_PIPELINE  freeze/_pipeline_root.R otherwise reads freeze/.pipeline_root,
 ##                       whose single line is this machine's path to 2025_jan. The file is
@@ -69,8 +69,8 @@ run_in() { apptainer exec "${BINDS[@]}" "${CENV[@]}" --pwd "$1" "$SIF" "${@:2}";
 ## so a run's log says which version of the package was used -- the same thing
 ## manifest.tsv asserts for the source, checked here for what is actually loaded.
 ##
-## EXPECTED NOISE: `R CMD INSTALL yeastedit` warns "problem copying data/<x>: No such file
-## or directory" for every entry in yeastedit/data that is a symlink to an absolute HOST
+## Expected noise: `R CMD INSTALL yeastedit` warns "problem copying data/<x>: No such file
+## or directory" for every entry in yeastedit/data that is a symlink to an absolute host
 ## path under 2025_jan (121725_BE, CBE_GUIDES, arrays, forecast_be, ospred, svscore,
 ## yeast_ref). Those paths do not exist inside the container -- the data root is bound at
 ## /data -- so file.copy cannot follow them. It does not matter: yeastedit contains no

@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
-## GUIDE-EFFICIENCY ARM: Cas9 depletion fit -> guide_depletion -> efficiency model.
+## Guide-efficiency arm: Cas9 depletion fit -> guide_depletion -> efficiency model.
 ##
 ## The design arm reads guide_efficiency_flags.csv (guide_efficiency_score,
-## guide_predicted_efficient, guide_is_efficient), so this runs FIRST. Until
-## 2026-11-16 the flags were a hand-placed cache: built by
-## 2025_jan/tools/guide_efficiency/run_predictor.R, whose depletion table came from
-## 2025_jan's session build (analysis/00_setup/load_data.R). Both are ported here.
+## guide_predicted_efficient, guide_is_efficient), so this runs first. It is a port
+## of 2025_jan/tools/guide_efficiency/run_predictor.R, whose depletion table came
+## from 2025_jan's session build (analysis/00_setup/load_data.R); both are
+## reproduced here rather than read from a hand-placed cache.
 ##
 ## Inputs
 ##   screenfit/results/depletion/guide_depletion_guide_statistic.csv  (make -C screenfit depletion)
@@ -16,8 +16,8 @@
 ##   out/guide_efficiency_model_result.qs           read by ms_final5/freeze/11
 ##   out/array_manifest.qs                          read by ms_final5/freeze/01
 ##
-## ONE CHANGE FROM run_predictor.R. It took each guide's g30 from cbe_full_export --
-## the design arm's OUTPUT, which itself reads these flags. Only the sequence is used,
+## One change from run_predictor.R. It took each guide's g30 from cbe_full_export --
+## the design arm's output, which itself reads these flags. Only the sequence is used,
 ## so it is taken from the annotation universe instead (same array, upstream of
 ## both). The model draws its 10% holdout with sample(nrow(training_df)), so the
 ## training table must be the same rows in the same order: checked below against a
@@ -77,8 +77,7 @@ res <- build_guide_efficiency_flags(
 
 save_guide_efficiency_flags(res$all_guides)            # into the (tagged) yeastedit cache
 qs2::qs_save(guide_depletion, file.path(OUT, "guide_depletion_raw.qs"))
-## The array manifest (yeastedit's load_array_manifest()), frozen by ms_final5/freeze/01,
-## which until 2026-11-17 rebuilt it with load_all() on 2025_jan.
+## The array manifest (yeastedit's load_array_manifest()), frozen by ms_final5/freeze/01.
 qs2::qs_save(manifest, file.path(OUT, "array_manifest.qs"))
 qs2::qs_save(res, file.path(OUT, "guide_efficiency_model_result.qs"))
 say("[guide_eff] wrote %s, guide_depletion_raw.qs, guide_efficiency_model_result.qs",

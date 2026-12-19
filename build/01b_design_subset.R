@@ -1,12 +1,12 @@
 #!/usr/bin/env Rscript
-## DESIGN ARM, on a subset. Same code path as 01_design_arm.R, N guides instead
+## Design arm, on a subset. Same code path as 01_design_arm.R, N guides instead
 ## of 482,717, so a failure surfaces in minutes rather than hours.
 ##
 ## This exercises the two halves that matter: yeastannot's annotator
 ## (predictCoding + the noncoding classifier) and the feature joins that read the
-## 42 GB. What it does NOT exercise is scale, so a pass here means "the code and
+## 42 GB. What it does not exercise is scale, so a pass here means "the code and
 ## the data paths work", not "the full build completes".
-## A SUBSET DRIVER TAGS ITS CACHES. The screened caches this run writes are
+## A subset driver tags its caches. The screened caches this run writes are
 ## PROVEAN/SIFT/ESM restricted to 2,400 guides. Left in the shared directory
 ## they would be reused by the next full build, which is_cache_stale() cannot
 ## detect because it only compares against the static source files.
@@ -37,9 +37,9 @@ say("      %s rows | classes: %s", format(nrow(d), big.mark = ","),
     paste(sort(unique(stats::na.omit(d$CONSEQUENCE))), collapse = ", "))
 
 say("[3/3] feature joins (the part that reads the 42 GB)")
-## THE SCREENING LOADERS NEED THE VARIANT TABLE. load_esm1b(), load_mutfunc(),
+## The screening loaders need the variant table. load_esm1b(), load_mutfunc(),
 ## load_yeast_alignment_features() and load_synonymous_codon_scores() intersect a
-## huge reference with YOUR variants; called bare they return a raw profile list
+## huge reference with your variants; called bare they return a raw profile list
 ## or a 5-component list, not something joinable. The real builder passes
 ## full_table/df (callset_cbe_export_table.R:142,151) and so must this.
 res <- list(); res_obj <- list()
@@ -73,8 +73,8 @@ ok <- !grepl("^FAIL", unlist(res))
 say("loaders: %d ok, %d failed, %d NULL", sum(ok & !grepl("NULL", unlist(res))),
     sum(!ok), sum(grepl("NULL", unlist(res))))
 
-## ── [4/4] THE JOINS, added 2026-10-21 ────────────────────────────────────────
-## The block above only LOADS the references. That tests reachability and nothing
+## ── [4/4] The joins ──────────────────────────────────────────────────────────
+## The block above only loads the references. That tests reachability and nothing
 ## else: the screening loaders (esm1b, esm, mutfunc, provean) either hit a cached
 ## screen or error, rather than doing the intersection that is their actual work.
 ## This runs join_full_cbe_annotations() on the subset so the joins execute, then

@@ -4,7 +4,7 @@
 ## Reads the artifact 01c_design_real_subset.R already wrote, so it is cheap to
 ## re-run and does not depend on the 5-minute build.
 ##
-## WHY THE NAIVE MERGE EXPLODED. Both sides report 992 duplicated gUIDs, and they
+## Why the naive merge explodes. Both sides report 992 duplicated gUIDs, and they
 ## are the same 992 on both: the rguides. All 993 non-targeting controls carry
 ## gUID = NA, so they collapse into one giant join group and merge() forms a
 ## 993 x 993 cross product -- 986,049 rows from 993, which is what overflowed

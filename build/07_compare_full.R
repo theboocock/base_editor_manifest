@@ -1,12 +1,12 @@
 #!/usr/bin/env Rscript
-## Does the FULL design arm reproduce the shipped export?
+## Does the full design arm reproduce the shipped export?
 ##
 ## 03_compare_subset.R answers this for 2,400 guides, and at that scale two
 ## columns cannot be answered at all: provean_stop_proxy and
 ## any_overlap_is_essential are computed from whatever else is in the table, so a
 ## subset necessarily disagrees with the full build no matter how correct the
-## code is. See project-screened-features-not-per-variant. This script is the one
-## that settles them, because both sides are now the same universe.
+## code is. This script is the one that settles them, because both sides are now
+## the same universe.
 ##
 ## No CACHE_TAG: the full build writes the real caches, not the tagged ones.
 source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE),

@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-## Which feature loaders did NOT reach the rebuilt table?
+## Which feature loaders did not reach the rebuilt table?
 ##
 ## 04_explain_diffs.R split the 61 differing columns into two groups. One moves with
 ## the noncoding assignment rule and is intended. The other is uniformly "NA in ours,
