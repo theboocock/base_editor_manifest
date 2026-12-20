@@ -135,9 +135,9 @@ So `bootstrap.sh` reproduces the *code*, not a run.
   `inst/original_scripts/crisprBEditorDesigner.R:335` writes `BE_array_101624.qs`;
   the packaged rewrite, `inst/scripts/design_base_editor_arrays.R`, stops at the
   filtered CBE/ABE tables and never assembles the final array.
-- **`screenprep`'s 081626 config is `verified: false`** — its starcode parameters were
-  carried over from sibling batches, not recorded. And `verify_batch()` has never run
-  for any batch, because that needs the FASTQs.
+- **`screenprep`'s 081626 starcode parameters were not recorded** — they were carried
+  over from sibling batches, then confirmed by re-running that batch from FASTQ
+  (`identical()` merged tally). All three configs are `verified: true`.
 - **`ampliconParser` is Josh Bloom's.** It is used from a private fork,
   `theboocock/ampliconParser`, branch `be-manuscript` at the pinned SHA, and pinned in
   `screenprep/DESCRIPTION` too. The fork is not checked out here, so `verify.sh` does not
