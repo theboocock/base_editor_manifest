@@ -15,9 +15,9 @@
 #                   built from; the frozen tables themselves are in the Zenodo deposit
 #
 # order	name	url	ref	commit	role
-1	screenprep	git@github.com:theboocock/screenprep.git	master	3298c51c0234b5bae7da4c750349b6578cc7cc8e	FASTQ -> .R1.fst -> tallies, per batch
-2	screenfit	git@github.com:theboocock/screenfit.git	master	89aa675328e15f48ec757b15ad15c9ba7a6aedd6	the count model: fepois + HC3, and the meta-analysis
+1	screenprep	git@github.com:theboocock/screenprep.git	master	858fa5c188ac8ae1036591c9c9de43abfa5e8c3b	FASTQ -> .R1.fst -> tallies, per batch
+2	screenfit	git@github.com:theboocock/screenfit.git	master	7e338808ff9c805335d12e94c6853fdcad1460ab	the count model: fepois + HC3, and the meta-analysis
 3	yeastannot	git@github.com:theboocock/yeastannot.git	main	92e20b652e5c4bb70b7e10979ee5eaec3d7bd7eb	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
-4	yeastedit	git@github.com:theboocock/yeastedit.git	main	efe3b06b908c4a3f0b7839c7197100901fe61ae7	base-editing mechanism: bystander burden, off-target load
+4	yeastedit	git@github.com:theboocock/yeastedit.git	main	bb2ac0df51e6881ad5ed17ec5a6abc714527f4c4	base-editing mechanism: bystander burden, off-target load
 5	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
 6	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	d5e9f7099c4bd95cc425ed90bc718e61f32216da	the manuscript tree: 67 analysis scripts, figures, the knit
