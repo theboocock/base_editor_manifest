@@ -31,16 +31,15 @@ packages were split. `build/links.sh` makes the per-machine symlinks the package
 need into 2025_jan's `data/` and `results/`. Set `CACHE_TAG` on any run that must not
 reuse variant-level caches built by other code (see `build/_common.R`).
 
-`bootstrap.sh` was last run end to end on 2026-11-10, when all nine still had rows:
-**nine of nine** cloned and checked out at the pinned SHAs, 194 MB. It now clones the
-six that remain. If a component is missing or a SHA is not in
-its remote, it stops rather than falling back to the branch tip.
+`bootstrap.sh` clones the six pinned components and checks each out at its recorded
+SHA, about 194 MB. If a component is missing or a SHA is not in its remote it stops,
+rather than falling back to the branch tip.
 
 ## The environment (`containers/`)
 
 The manifest answers *which code*. `containers/baseeditor.def` answers *which
 environment* — one Apptainer image with the whole pipeline's dependencies installed:
-R 4.5.2 and the 48 packages `ms_final5/requirements.txt` names, the three read tools
+R 4.5.2 and the R packages `ms_final5/requirements.txt` names, the three read tools
 `ampliconParser` shells out to, bcftools and VEP for the population inputs, and the
 Python side (openpyxl, primer3-py, PyMOL).
 
@@ -64,28 +63,21 @@ in the Zenodo deposit.
 
 ## The deposit (`deposit/`)
 
-The deposit is the paper's own data: the frozen tables, the external inputs and the
-per-sample count tables, about 1.2 GB. Tiers 2-4 are archival and optional.
-[`ZENODO.md`](ZENODO.md) says what and why; `deposit/stage.sh` assembles it.
+Tier 1 is the paper's own data -- the frozen tables, the external inputs, the
+per-sample count tables and the container image -- 16 files and 4.0 GB. Tiers 2-4 are
+archival and optional. [`ZENODO.md`](ZENODO.md) says what each holds;
+`deposit/stage.sh` assembles it and `deposit/make_readme.sh` writes the record's own
+README from `manifest.tsv`.
 
 ```sh
 deposit/stage.sh --tier 1 /scratch/zenodo           # symlinks, instant, shows the shape
-deposit/stage.sh --tier 1 --copy /scratch/zenodo    # the real tree
+deposit/stage.sh --tier 1 --copy --zip /scratch/zenodo   # what you upload
+deposit/stage.sh --checksums                        # rewrite CHECKSUMS
 ```
 
-## Why a manifest and not submodules
-
-Submodules answer the same question and cost more: detached HEADs, a pointer-bump
-commit in here every time any of them moves, and `--recursive` that people
-forget. `2025_jan` already carries `plate_quant` as a submodule and the dirty-submodule
-cleanup was its own small project.
-
-A monorepo is worse again — the components have genuinely different lifecycles, and
-`ampliconParser` is not ours to absorb.
-
-This is the pattern already used inside the tree, made global: `ms_final5` vendors
-`yeastannot` and `yeastedit` at pinned SHAs, and `screenprep` pins `ampliconParser` in
-its `DESCRIPTION`.
+The staging directory is remembered in `deposit/.staging_path` after the first run, so
+later commands take no path. A path outside it is refused unless you pass `--restage`,
+which moves the record.
 
 ## The chain
 
@@ -106,7 +98,7 @@ its `DESCRIPTION`.
      │
      │  ms_final5/freeze/   crosses the boundary once
      ▼
-   data/frozen/             18 files, 189 MB — ships with the paper
+   data/frozen/             18 files, 186 MB — ships with the paper
      │
      │  ms_final5           67 analysis scripts → figures → workbook → knit
      ▼
@@ -130,12 +122,11 @@ Off to one side, feeding in rather than following on:
 |---|---|
 | FASTQs | hoffman2 — `/data0/yeast/shen/bcls{20,22,25}/out/` |
 | read-level `.R1.fst`, tallies | ~136 GB, local disks, see `screenprep/data/README.md` |
-| `ms_final5/data/frozen/` | 189 MB, distributed alongside the manuscript |
+| `ms_final5/data/frozen/` | 186 MB, on Zenodo with the rest of the deposit |
 
-So `bootstrap.sh` reproduces the *code*, not a run. It answers "which code", which is
-the question that previously had no answer anywhere.
+So `bootstrap.sh` reproduces the *code*, not a run.
 
-## Known gaps, recorded rather than hidden
+## Known gaps
 
 - **`2025_jan` has uncommitted work** — nine modified files under `R/` and `man/`,
   plus untracked paths. It has no row in `manifest.tsv`, so `verify.sh` never visits
