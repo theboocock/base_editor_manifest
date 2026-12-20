@@ -13,7 +13,15 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 OUT=${1:-}
-[ -n "$OUT" ] || { echo "usage: $0 <staging-dir>   (the one holding MANIFEST.tsv)" >&2; exit 2; }
+## Same record stage.sh keeps, for the same reason: with no argument this used to exit,
+## so every run named a directory by hand and nothing said which one was the deposit.
+if [ -z "$OUT" ] && [ -s "$HERE/.staging_path" ]; then
+  OUT=$(cat "$HERE/.staging_path")
+  echo "[readme] staging directory: $OUT (from deposit/.staging_path)"
+fi
+[ -n "$OUT" ] || { echo "usage: $0 [staging-dir]   (the one holding MANIFEST.tsv)" >&2
+                   echo "none given and none recorded; pass one once and it is remembered" >&2
+                   exit 2; }
 OUT=$(cd "$OUT" && pwd)
 MAN=$OUT/MANIFEST.tsv
 UP=$OUT/upload

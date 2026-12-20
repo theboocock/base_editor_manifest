@@ -7,6 +7,14 @@
 #     deposit/stage.sh --tier 1 --copy --zip /path/to/out          # what you upload
 #     deposit/stage.sh --checksums /path/to/out                    # (re)write CHECKSUMS
 #
+#
+# With no path, the directory recorded in deposit/.staging_path is used; the first run
+# with an explicit path records it, and a different path later is refused unless you
+# pass --restage. That record exists because without it this deposit came to exist
+# twice -- 4.3 GB staged under scratch/zenodo and another 4.3 GB under
+# Data/zenodo_upload, the older one two hours stale in two files, with nothing in the
+# tree naming either as the real one. The script required a path and took whatever it
+# was given, so a typo or a second habit made a second deposit in silence.
 # Symlinks by default, because the full deposit is about 28 GB and this is meant to be
 # run, looked at, and run again. Links let you see the shape of the deposit in a second
 # without moving a byte. Zenodo's uploader needs real files, so pass --copy for the run
@@ -16,13 +24,15 @@
 # Zenodo record listing 220 files is one nobody can read. It is also not one archive:
 # that would force a reader who wants the 328 MB glucose arm to download 1.2 GB. The rule
 # splits them the way the data already does -- data/frozen (18 files) and data/external
-# (198) become one .zip each, the four count tables stay as named files. Six entries.
+# (31, since the Sanger traces ship as the two per-table archives) become one .zip
+# each, the four count tables stay as named files. Six entries.
 #
 # Zip rather than tar.gz, for one reason that matters here: Zenodo previews a .zip in the
 # browser, so a reader sees the file tree without downloading 176 MB to find out what is
 # in it. A .tar.gz is opaque until fetched. Compression is a side issue and is not
-# uniform -- measured on this deposit, data/external goes 46 -> 23 MB (153 of its 198
-# files are Sanger .ab1 traces), while data/frozen goes 186 -> 176 MB, because .qs is
+# uniform -- measured before the Sanger split, data/external went 46 -> 23 MB (153 of
+# its 198 files were .ab1 traces); it is 7.8 MB now. data/frozen goes 186 -> 176 MB,
+# because .qs is
 # already zstd-compressed. The count tables are left loose for the same reason: zipping
 # them would gain nothing and only hide their names.
 #
@@ -41,13 +51,19 @@ MODE=link
 TIERS=1,2,3,4
 ONLY_SUMS=0
 ZIP=0
+RESTAGE=0
+FROM_RECORD=0
+## Where the deposit is staged, remembered across runs. Gitignored: it is a fact about
+## this machine, not about the deposit.
+STAGE_RECORD=$HERE/.staging_path
 while [ $# -gt 0 ]; do
   case "$1" in
     --copy)      MODE=copy; shift ;;
     --zip)       ZIP=1; shift ;;
     --tier)      TIERS=$2; shift 2 ;;
     --checksums) ONLY_SUMS=1; shift ;;
-    -h|--help)   sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    --restage)   RESTAGE=1; shift ;;
+    -h|--help)   sed -n '2,39p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     -*)          echo "unknown option: $1" >&2; exit 2 ;;
     *)           OUT=$1; shift ;;
   esac
@@ -59,13 +75,56 @@ if [ $ZIP -eq 1 ] && [ "$MODE" != copy ]; then
   echo "--zip requires --copy: zipping a symlink tree archives the links, not the data" >&2
   exit 2
 fi
-[ -n "${OUT:-}" ] || { sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 2; }
+if [ -z "${OUT:-}" ]; then
+  if [ -s "$STAGE_RECORD" ]; then
+    OUT=$(cat "$STAGE_RECORD")
+    ## --checksums writes the file that ships, so it means upload/, not the staging
+    ## root above it. Defaulting to the root silently checksummed the symlinked tier
+    ## trees as well and wrote a CHECKSUMS covering files nobody uploads.
+    if [ $ONLY_SUMS -eq 1 ] && [ -d "$OUT/upload" ]; then OUT=$OUT/upload; fi
+    FROM_RECORD=1
+    echo "[stage] staging directory: $OUT (from deposit/.staging_path)"
+  else
+    sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+    echo
+    echo "No path given and none recorded yet. Pass one once; it is remembered after that."
+    exit 2
+  fi
+fi
 
 [ -f "$LIST" ] || { echo "no file list at $LIST" >&2; exit 1; }
 [ -d "$DATA" ] || { echo "DATA_ROOT does not exist: $DATA" >&2; exit 1; }
 
+## Refuse a second staging area. Staging the same deposit somewhere else does not fail,
+## it succeeds -- and leaves two complete copies with nothing saying which is current.
+## That is how this deposit came to exist twice, 4.3 GB each, differing in two files.
+if [ -s "$STAGE_RECORD" ] && [ $FROM_RECORD -eq 0 ]; then
+  RECORDED=$(cat "$STAGE_RECORD")
+  ## At or under the recorded root is the same staging area -- upload/ lives there.
+  ## Anywhere else is a second one.
+  INSIDE=0
+  case "$OUT" in "$RECORDED"|"$RECORDED"/*) INSIDE=1 ;; esac
+  if [ $INSIDE -eq 0 ] && [ $RESTAGE -eq 0 ]; then
+    echo "refusing: the deposit is staged at" >&2
+    echo "    $RECORDED" >&2
+    echo "and you asked for" >&2
+    echo "    $OUT" >&2
+    echo >&2
+    echo "Staging it twice is how two 4.3 GB copies came to exist with nothing naming" >&2
+    echo "the real one. Use the recorded path, or pass --restage to move the record" >&2
+    echo "here -- which does not delete the old directory; do that yourself." >&2
+    exit 2
+  fi
+fi
+
+## Only now create it. Checking after mkdir meant a refused run still left an empty
+## directory behind -- making the very mess it refused to make.
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
+## Record only a genuinely new root, never a subdirectory of the one already recorded.
+if [ $FROM_RECORD -eq 0 ] && [ "${INSIDE:-0}" -eq 0 ]; then
+  printf '%s\n' "$OUT" > "$STAGE_RECORD"
+fi
 
 if [ $ONLY_SUMS -eq 1 ]; then
   echo "[stage] checksumming $OUT (this reads every byte)"
