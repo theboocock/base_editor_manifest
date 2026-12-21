@@ -111,7 +111,7 @@ Off to one side, feeding in rather than following on:
   not consume screen data. *(`yeastedit` consumes the designed array and recomputes
   the variants actually installed — it does not design anything.)*
 - **yeastannot** and **yeastedit** are called by namespace from `ms_final5`, which
-  also vendors both under `packages/` at the SHAs listed here.
+  installs both from GitHub at pinned commits; its README carries the refs.
 - **plate-quant** does the colony red/white classification behind figure 3B.
 
 ## What this does not pin
