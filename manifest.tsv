@@ -20,5 +20,5 @@
 3	yeastannot	git@github.com:theboocock/yeastannot.git	main	f39389476cdb51b60effe7d3a2f3b65df4583d13	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
 4	yeastedit	git@github.com:theboocock/yeastedit.git	main	2a8db8607d5af9418651df6efebbf89e267932d4	base-editing mechanism: bystander burden, off-target load
 5	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
-6	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	e5fc5f0d0ae5b39d6cce6ecb4ab1c3b5d5d6a428	the manuscript tree: 67 analysis scripts, figures, the knit
+6	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	899e511c32fe83ece09e437ddc2567eb248b66c5	the manuscript tree: 67 analysis scripts, figures, the knit
 7	primer3_panel	https://github.com/theboocock/primer3-panel.git	main	7e42213dec486b5583bf63432b56488a8145a665	Primer3 candidate pairs for the manuscript’s Sanger genotyping panel
