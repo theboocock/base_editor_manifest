@@ -21,3 +21,4 @@
 4	yeastedit	git@github.com:theboocock/yeastedit.git	main	2a8db8607d5af9418651df6efebbf89e267932d4	base-editing mechanism: bystander burden, off-target load
 5	plate-quant	git@github.com:theboocock/plate-quant.git	master	6e98d120bddb989fb921417a0da67341380bfc7c	colony segmentation and red/white classification
 6	ms_final5	git@github.com:theboocock/base_editor_ms_final5.git	master	2445d66ab1b79ba9bcc7e289b3a065d9a5a3d6af	the manuscript tree: 67 analysis scripts, figures, the knit
+7	primer3_panel	https://github.com/theboocock/primer3-panel.git	main	7e42213dec486b5583bf63432b56488a8145a665	Primer3 candidate pairs for the manuscript’s Sanger genotyping panel

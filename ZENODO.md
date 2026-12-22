@@ -7,7 +7,7 @@ Three archives hold this project between them, and they divide cleanly:
 | | holds | where |
 |---|---|---|
 | **SRA** | the raw reads | BioProject `PRJNA1560237`, 17 runs, held until 2027-09-24 |
-| **GitHub** | the code | six repositories, pinned by `manifest.tsv` |
+| **GitHub** | the code | seven repositories, pinned by `manifest.tsv` |
 | **Zenodo** | everything neither of those can take | this file |
 
 **The deposit is tier 1: about 4.1 GB** — 1.2 GB of data plus the 2.9 GB software
@@ -171,7 +171,6 @@ Neither blocks the tier 1 deposit.
 The manuscript's data-availability statement now names the data DOI,
 10.5281/zenodo.24613840, and the repository URLs. It no longer promises a code DOI:
 the clause "and archived at Zenodo" was dropped, so GitHub is the only place the code
-is said to be. The seven repositories it names are private today and have to be made
-public before that sentence is true; the SRA accession is already in place, but its
+is said to be. Ensure readers can access the repositories named in the statement before publication; the SRA accession is already in place, but its
 release is held
 until 2027-09-24 and NCBI has to be told to release it on publication.

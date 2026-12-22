@@ -14,9 +14,10 @@ to trace how the processed screen tables were built.
 | [yeastedit](https://github.com/theboocock/yeastedit) | Maps the designed guides to predicted edits and calculates guide-level covariates. |
 | [yeastannot](https://github.com/theboocock/yeastannot) | Annotates variants against the yeast reference genome. |
 | [plate-quant](https://github.com/theboocock/plate-quant) | Counts colonies and classifies red and white colonies in plate photographs. |
+| [primer3-panel](https://github.com/theboocock/primer3-panel) | Generates candidate primer pairs for the manuscript’s Sanger genotyping panel. |
 | [ms_final5](https://github.com/theboocock/base_editor_ms_final5) | Produces the analyses, figures, supplementary workbook and manuscript. |
 
-[manifest.tsv](manifest.tsv) records a commit for each of these six repositories.
+[manifest.tsv](manifest.tsv) records a commit for each of these seven repositories.
 Its header also identifies three private sources: crisprDesigner produced the
 guide array, ampliconParser supplied the read-parsing routines included in
 screenprep, and the original 2025_jan pipeline supplied data and cached results.
@@ -24,7 +25,8 @@ screenprep, and the original 2025_jan pipeline supplied data and cached results.
 ## Check out the recorded versions
 
 From this repository, give the bootstrap script a new directory. It clones the
-six components over SSH and checks out the recorded commits. It skips existing
+seven components and checks out the recorded commits. The primer3-panel checkout is named
+`primer3_panel` to match the manuscript’s Conda environment. It skips existing
 checkouts in the destination.
 
 ```sh
