@@ -1,144 +1,80 @@
-# base_editor_manifest
+# Reproducing the yeast base-editing study
 
-Which commit of which repository the base-editor manuscript was built from.
+Use the [manuscript repository](https://github.com/theboocock/base_editor_ms_final5)
+to reproduce the figures and tables from the [Zenodo data](https://doi.org/10.5281/zenodo.24613840).
+Use this repository to find the exact software revisions used for the study or
+to trace how the processed screen tables were built.
 
-Nine components went into this work, each with its own history. Six are pinned by
-rows below; the other three are private, and `manifest.tsv` names them in its header
-rather than giving them rows, so nothing generated from it carries a dead link.
+## Find a component
 
-This repository holds the two things none of them can: **which versions go
-together**, and **the build that combines them** into the manuscript's main table.
+| Component | Role in the study |
+| --- | --- |
+| [screenprep](https://github.com/theboocock/screenprep) | Converts paired-end sequencing reads into counts for each guide and barcode. |
+| [screenfit](https://github.com/theboocock/screenfit) | Estimates guide fitness effects and combines the two discovery screens. |
+| [yeastedit](https://github.com/theboocock/yeastedit) | Maps the designed guides to predicted edits and calculates guide-level covariates. |
+| [yeastannot](https://github.com/theboocock/yeastannot) | Annotates variants against the yeast reference genome. |
+| [plate-quant](https://github.com/theboocock/plate-quant) | Counts colonies and classifies red and white colonies in plate photographs. |
+| [ms_final5](https://github.com/theboocock/base_editor_ms_final5) | Produces the analyses, figures, supplementary workbook and manuscript. |
 
-```sh
-./verify.sh                 # do the working copies match the manifest?
-./verify.sh --update        # record where they actually are
-./bootstrap.sh ~/scratch/be # clone the six pinned ones at those commits
-make main CACHE_TAG=<tag>   # design arm + join -> build/out/cbe_df.qs
-```
+[manifest.tsv](manifest.tsv) records a commit for each of these six repositories.
+Its header also identifies three private sources: crisprDesigner produced the
+guide array, ampliconParser supplied the read-parsing routines included in
+screenprep, and the original 2025_jan pipeline supplied data and cached results.
 
-## The build (`build/`)
+## Check out the recorded versions
 
-Two drivers, run from the pinned working copies:
-
-| step | script | what it makes |
-|---|---|---|
-| design arm | `build/01_design_arm.R` | guide array → installed variant (`yeastedit`) → annotation (`yeastannot`): `cbe_full_export.qs` |
-| join | `build/02_callset.R` | design arm × screen fits (`screenfit`'s meta): `cbe_df.qs` |
-
-`ms_final5/freeze/01` freezes the paper's tables from `build/out/`. The other scripts in
-`build/` are the checks that compared this build against the 2025_jan one when the
-packages were split. `build/links.sh` makes the per-machine symlinks the packages still
-need into 2025_jan's `data/` and `results/`. Set `CACHE_TAG` on any run that must not
-reuse variant-level caches built by other code (see `build/_common.R`).
-
-`bootstrap.sh` clones the six pinned components and checks each out at its recorded
-SHA, about 194 MB. If a component is missing or a SHA is not in its remote it stops,
-rather than falling back to the branch tip.
-
-## The environment (`containers/`)
-
-The manifest answers *which code*. `containers/baseeditor.def` answers *which
-environment* — one Apptainer image with the whole pipeline's dependencies installed:
-R 4.5.2 and the R packages `ms_final5/requirements.txt` names, the three read tools
-`ampliconParser` shells out to, bcftools and VEP for the population inputs, and the
-Python side (openpyxl, primer3-py, PyMOL).
+From this repository, give the bootstrap script a new directory. It clones the
+six components over SSH and checks out the recorded commits. It skips existing
+checkouts in the destination.
 
 ```sh
-cd containers && apptainer build baseeditor.sif baseeditor.def   # ~1 h, 2.9 GB
-./run.sh make main CACHE_TAG=container1                          # against this machine's folders
-./run.sh bash                                                    # a shell in the environment
+./bootstrap.sh ~/scratch/base-editor-study
 ```
 
-`run.sh` binds the project root and `DATA_ROOT` rather than baking them in, so a
-container run uses the folders already here. It also installs `yeastannot`, `yeastedit`,
-`ampliconParser` and `primer3-panel` into a host library, because those are pinned *per
-commit* by `manifest.tsv` — baking them would freeze the image to one commit of each and
-put a deploy key in the build.
+In a workspace with the component repositories alongside this one, use
+`./verify.sh` to compare the working copies with the manifest.
 
-Two things the image is not. It is **not** a guarantee of identical numbers: a
-container's BLAS differs from this machine's OpenBLAS, so compare a containerised run
-with `all.equal(tolerance = 1e-8)`, not `cmp`. And it is **not** committed here —
-`*.sif` is gitignored; the recipe is the artifact that belongs in git, the image belongs
-in the Zenodo deposit.
+## Trace the main screen table
 
-## The deposit (`deposit/`)
+The build brings together two inputs. The screen fits supply a growth estimate
+and standard error for each guide. The guide array supplies its expected edit
+and annotation. [build/02_callset.R](build/02_callset.R) joins them in
+`build/out/cbe_df.qs`. The manuscript’s freeze scripts select the data used
+for publication.
 
-Tier 1 is the paper's own data -- the frozen tables, the external inputs, the
-per-sample count tables and the container image -- 16 files and 4.0 GB. Tiers 2-4 are
-archival and optional. [`ZENODO.md`](ZENODO.md) says what each holds;
-`deposit/stage.sh` assembles it and `deposit/make_readme.sh` writes the record's own
-README from `manifest.tsv`.
+| Target | What it builds |
+| --- | --- |
+| `make screen` | Long-format counts from tallies, guide-level fits, combined discovery estimates, and glucose and depletion results. |
+| `make main` | The annotated design, its join to existing screen fits, and off-target counts. |
+| `make manuscript` | Frozen manuscript inputs from upstream results, followed by analyses, figures, workbook and rendered paper. |
 
-```sh
-deposit/stage.sh --tier 1 /scratch/zenodo           # symlinks, instant, shows the shape
-deposit/stage.sh --tier 1 --copy --zip /scratch/zenodo   # what you upload
-deposit/stage.sh --checksums                        # rewrite CHECKSUMS
-```
+These targets use the pipeline data tree and companion checkouts.
+[INPUTS.md](INPUTS.md) lists the required files, their origins and which
+ones can be regenerated. The [Makefile](Makefile) records the individual
+steps. For a build that needs a separate variant cache, supply a distinct
+`CACHE_TAG` to `make main`.
 
-The staging directory is remembered in `deposit/.staging_path` after the first run, so
-later commands take no path. A path outside it is refused unless you pass `--restage`,
-which moves the record.
+## Software environment and deposited files
 
-## The chain
+The [Apptainer recipe](containers/baseeditor.def) defines the software
+environment. [containers/run.sh](containers/run.sh) binds the local project
+and data directories and installs companion packages from the host checkouts.
+The Zenodo record includes the built image and its package list.
 
-```
-   FASTQ  (hoffman2: bcls20, bcls22, bcls25 — not in any repo)
-     │
-     │  screenprep          flash2 merge → regex parse → starcode → tally
-     ▼
-   .R1.fst, .tally.qs       ~136 GB, on disk only
-     │
-     │  screenfit           fepois(value ~ t, offset = off), HC3 sandwich,
-     ▼                      then inverse-variance meta across the two screens
-   per-guide estimate + std.error
-     │
-     │  2025_jan            caches, annotation, the exploratory tree
-     ▼
-   data/cache/*.qs
-     │
-     │  ms_final5/freeze/   crosses the boundary once
-     ▼
-   data/frozen/             18 files, 186 MB — ships with the paper
-     │
-     │  ms_final5           67 analysis scripts → figures → workbook → knit
-     ▼
-   manuscript
-```
+[ZENODO.md](ZENODO.md) describes the deposit tiers.
+[deposit/files.tsv](deposit/files.tsv) lists the files staged for upload,
+including the two supplementary Sanger trace archives. For the files and
+placement instructions needed by a manuscript reader, see the
+[manuscript README](https://github.com/theboocock/base_editor_ms_final5).
 
-Off to one side, feeding in rather than following on:
+## Rebuilding from the original inputs
 
-- **crisprDesigner** designs the guide/repair-template array the screens use. It does
-  not consume screen data. *(`yeastedit` consumes the designed array and recomputes
-  the variants actually installed — it does not design anything.)*
-- **yeastannot** and **yeastedit** are called by namespace from `ms_final5`, which
-  installs both from GitHub at pinned commits; its README carries the refs.
-- **plate-quant** does the colony red/white classification behind figure 3B.
+The packaged crisprDesigner script stops after filtering the CBE and ABE
+tables. The original script assembled the final array, so the build starts
+from the saved `BE_array_101624.qs`. The manifest records a revision for
+the original 2025_jan pipeline, but its working tree also contained local
+changes. [INPUTS.md](INPUTS.md) documents the provenance of the individual
+inputs, including annotation and model outputs.
 
-## What this does not pin
-
-**Code only.** Three things a clone will not give you:
-
-| | where |
-|---|---|
-| FASTQs | hoffman2 — `/data0/yeast/shen/bcls{20,22,25}/out/` |
-| read-level `.R1.fst`, tallies | ~136 GB, local disks, see `screenprep/data/README.md` |
-| `ms_final5/data/frozen/` | 186 MB, on Zenodo with the rest of the deposit |
-
-So `bootstrap.sh` reproduces the *code*, not a run.
-
-## Known gaps
-
-- **`2025_jan` has uncommitted work** — nine modified files under `R/` and `man/`,
-  plus untracked paths. It has no row in `manifest.tsv`, so `verify.sh` never visits
-  it; the SHA recorded in that file's header does not fully describe the tree it names.
-- **`crisprDesigner` cannot currently rebuild the array it designed.**
-  `inst/original_scripts/crisprBEditorDesigner.R:335` writes `BE_array_101624.qs`;
-  the packaged rewrite, `inst/scripts/design_base_editor_arrays.R`, stops at the
-  filtered CBE/ABE tables and never assembles the final array.
-- **`screenprep`'s 081626 starcode parameters were not recorded** — they were carried
-  over from sibling batches, then confirmed by re-running that batch from FASTQ
-  (`identical()` merged tally). All three configs are `verified: true`.
-- **`ampliconParser` is Josh Bloom's.** It is used from a private fork,
-  `theboocock/ampliconParser`, branch `be-manuscript` at the pinned SHA, and pinned in
-  `screenprep/DESCRIPTION` too. The fork is not checked out here, so `verify.sh` does not
-  check it.
+To prepare a deposit, `deposit/stage.sh --tier 1 /path/to/staging` stages
+links for inspection. The `--copy --zip` options assemble uploadable files.
