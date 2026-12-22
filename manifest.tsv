@@ -15,7 +15,7 @@
 #                   built from; the frozen tables themselves are in the Zenodo deposit
 #
 # order	name	url	ref	commit	role
-1	screenprep	git@github.com:theboocock/screenprep.git	master	eafcc9a3ed283cb5b1f83b278ec4ab67f4426f80	FASTQ -> .R1.fst -> tallies, per batch
+1	screenprep	git@github.com:theboocock/screenprep.git	master	eb851f8c77540033bd67409c4fc17c715ed783ac	FASTQ -> .R1.fst -> tallies, per batch
 2	screenfit	git@github.com:theboocock/screenfit.git	master	4dd988d35d4a23616ea84bbf0d20ea96e98fd868	the count model: fepois + HC3, and the meta-analysis
 3	yeastannot	git@github.com:theboocock/yeastannot.git	main	f39389476cdb51b60effe7d3a2f3b65df4583d13	yeast genomics: GO snapshot, SGD ORF status, R64-5-1 reference
 4	yeastedit	git@github.com:theboocock/yeastedit.git	main	2a8db8607d5af9418651df6efebbf89e267932d4	base-editing mechanism: bystander burden, off-target load
