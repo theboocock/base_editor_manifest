@@ -78,8 +78,8 @@
 # name: without it `sanger` would upload as sanger.zip, and the two tables would be
 # prefixed with their results directory.
 #
-# sanger/ is also inside external.zip. The duplication is deliberate: 16 MB buys the
-# reader the name the manuscript prints.
+# These are the only copy of the traces in the deposit: external.zip drops sanger/
+# via the sixth column above, so nothing is shipped twice under two different names.
 #
 # The archive is built, not the raw directory. Staging ms_final5/data/external/sanger
 # would ship all 152 base-editing traces when only 120 of them have a row in table S8;
