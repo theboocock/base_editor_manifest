@@ -1,9 +1,11 @@
 # Reproducing the yeast base-editing study
 
-Use the [manuscript repository](https://github.com/theboocock/base_editor_ms_final5)
-to reproduce the figures and tables from the [Zenodo data](https://doi.org/10.5281/zenodo.24613840).
-Use this repository to find the exact software revisions used for the study or
-to trace how the processed screen tables were built.
+To reproduce the manuscript, figures and tables, follow the
+[manuscript README](https://github.com/theboocock/base_editor_ms_final5) and run
+`Rscript run_all.R` with the processed analysis inputs from the
+[Zenodo deposit](https://doi.org/10.5281/zenodo.24613840). Use this repository
+to find the exact software revisions and trace how those inputs were built.
+The deposited per-sample count tables support upstream guide-level refitting.
 
 ## Find a component
 

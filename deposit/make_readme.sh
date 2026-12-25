@@ -184,8 +184,7 @@ if [ -e "$UP/$SIFUP" ]; then
 
 \`$SIFUP\` is an [Apptainer](https://apptainer.org) image holding the whole software
 environment: R ${R_VER:-4.5.2} with Bioconductor 3.22 and $N_R R packages from a dated CRAN
-snapshot, plus three conda environments (\`analysis\`, \`reads\`, \`popgen\`) for Python and the
-command-line read and population-genetics tools.
+snapshot. It also includes the conda environments \`analysis\`, \`reads\`, \`popgen\` and \`rnafold\`.
 
 **To see what is in it without downloading it**, read \`$VERUP\`. It lists every
 package in the image with its version: R packages, each conda environment (conda and pip
@@ -200,18 +199,16 @@ apptainer exec $SIFUP Rscript -e 'packageVersion("fixest")'
 apptainer shell $SIFUP                       # an interactive shell in the environment
 \`\`\`
 
-The image holds software only, no code or data. The project's own packages (screenfit,
-yeastannot, yeastedit, ampliconParser, primer3-panel) are not baked in; \`containers/run.sh\`
-in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")) installs them from the
-commits pinned below and binds the code and data folders into the container. The recipe
-that built the image is \`containers/baseeditor.def\` in the same repository, with its
-Bioconductor base image pinned by digest; the image's SHA-256 is recorded at the top of
-\`$VERUP\`.
+For the manuscript build, \`containers/run.sh\` in
+[base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)"))
+installs yeastannot, yeastedit and primer3-panel from the companion checkouts and
+binds the project and data directories. The recipe is \`containers/baseeditor.def\`.
+The image's SHA-256 appears at the top of \`$VERUP\`.
 
-The analyses in the paper were developed on R 4.5.1; the image, built afterwards, runs R
-4.5.2. The count model was checked to give identical results in both (estimates, standard
-errors, test statistics, p-values and dispersions over 60 guides, maximum absolute
-difference 0).
+The paper's guide-level count models used fixest 0.13.2. The deposited image runs
+R ${R_VER:-4.5.2} and includes fixest 0.14.2. A comparison across 60 guides gave
+identical estimates, standard errors, test statistics, P values and dispersion
+estimates in the original and container environments (maximum absolute difference 0).
 
 ENV
 fi
@@ -230,7 +227,7 @@ done
 echo
 ## The manifest repository itself is not a row of manifest.tsv (it is the file's home), but
 ## the manuscript cites it, so the record links it too.
-echo "The commits above are pinned in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")), which rebuilds the analysis from the deposited count tables to the manuscript."
+echo "The commits above are pinned in [base_editor_manifest]($(https "$(git -C "$(dirname "$HERE")" remote get-url origin)")), which documents the software revisions and upstream processing workflow."
 echo
 cat <<REPRO
 ## Reproducing the analyses
@@ -244,8 +241,8 @@ REPRO
 cat <<'TAIL'
 
 The per-sample count tables (`*_long*.qs`) sit one step further back, between the SRA
-reads and the fitted effects. They are one row per guide x barcode x sample, with the
-timepoint and the offset used in the count model.
+reads and the fitted effects. Use them to refit guide-level models with [screenfit](https://github.com/theboocock/screenfit).
+Each row represents one guide, barcode and sample, with the time point and offset used in the count model.
 
 ## Reproducing the ADE1 red/white assay
 
