@@ -38,6 +38,16 @@ upname() { local d=$1 isdir=$2 as=${3:-}
   elif [ "$isdir" = 1 ]; then echo "$(basename "$d").zip"
   else echo "$(basename "$(dirname "$d")")_$(basename "$d")"; fi; }
 
+## The trace archives use publication names. The analysis reads the same
+## files under the input directory names below.
+install_path() {
+  case "$1" in
+    table_S8_sanger_traces.zip) echo "ms_final5/data/external/sanger/ab1" ;;
+    table_S16_sanger_traces.zip) echo "ms_final5/data/external/sanger/nov0326_ipl1_hdr" ;;
+    *) echo "${2#tier*/}" ;;
+  esac
+}
+
 ## The title is read from the manuscript, not typed here: a paraphrase typed by hand
 ## ("a genome-wide base-editing screen ...") is not the paper's title, and drifts from it.
 MS=${MS_RMD:-$(dirname "$HERE")/../ms_final5/manuscript.Rmd}
@@ -83,7 +93,7 @@ while IFS=$'\t' read -r tier b root dest note as; do
   nm=$(upname "$dest" "$isdir" "$as")
   [ -e "$UP/$nm" ] || continue
   ## dest is tier<N>/<original path>; strip the tier prefix to show the real destination.
-  where=${dest#tier*/}
+  where=$(install_path "$nm" "$dest")
   ## Name the tree the path is relative to. DATA entries are relative to the pipeline
   ## data root, PROJ entries to the directory holding the component checkouts.
   [ "$root" = DATA ] && where="<DATA_ROOT>/$where" 
@@ -123,11 +133,14 @@ while IFS=$'\t' read -r tier b root dest note as; do
   isdir=0; [ -d "$OUT/$dest" ] && isdir=1
   nm=$(upname "$dest" "$isdir" "$as")
   [ -e "$UP/$nm" ] || continue
-  rel=${dest#tier*/}
+  rel=$(install_path "$nm" "$dest")
   parent=$(dirname "$rel")
   if [ "$root" = DATA ]; then base='"$DATA_ROOT"'; else base='"$PROJ"'; fi
   if [ "$isdir" = 1 ]; then
     printf 'mkdir -p %s/%s && unzip -q %s -d %s/%s\n' "$base" "$parent" "$nm" "$base" "$parent"
+    if [ "$(basename "$dest")" != "$(basename "$rel")" ]; then
+      printf 'mv -T %s/%s/%s %s/%s\n' "$base" "$parent" "$(basename "$dest")" "$base" "$rel"
+    fi
   else
     printf 'mkdir -p %s/%s && cp %s %s/%s\n' "$base" "$parent" "$nm" "$base" "$rel"
   fi
@@ -145,7 +158,7 @@ Then check that the tree looks right:
 
 \`\`\`sh
 find "\$PROJ"/ms_final5/data/frozen -type f | wc -l     # $nfz
-find "\$PROJ"/ms_final5/data/external -type f | wc -l   # $nex
+find "\$PROJ"/ms_final5/data/external -path '*/sanger' -prune -o -type f -print | wc -l   # $nex
 \`\`\`
 CHECK
 cat <<'TAIL'
@@ -222,11 +235,13 @@ echo
 cat <<REPRO
 ## Reproducing the analyses
 
-Clone [the analysis repository]($(pinned ms_final5)) at the commit the paper was built from, put \`frozen/\` and
+Clone [the analysis repository]($(pinned ms_final5)) at the recorded commit.
+Follow its [installation instructions]($(pinned ms_final5)/README.md), place the
+four analysis archives using the commands above, and run \`Rscript run_all.R\`
+from that checkout. This workflow starts with the deposited frozen tables and
+external inputs, including the Sanger traces.
 REPRO
 cat <<'TAIL'
-`external/` under `data/`, and run it. The frozen tier is the boundary by design: the 67
-analysis scripts read only `data/frozen/`, so nothing above needs the upstream pipeline.
 
 The per-sample count tables (`*_long*.qs`) sit one step further back, between the SRA
 reads and the fitted effects. They are one row per guide x barcode x sample, with the

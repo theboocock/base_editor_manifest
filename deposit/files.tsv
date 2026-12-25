@@ -97,9 +97,9 @@
 # and the two legends in manuscript.Rmd quote these names.
 1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/table_S8_sanger_traces	.ab1 traces behind every call in table S8, with a manifest linking each to its row
 1	PROJ	ms_final5/results/11_validation_panel/12_trace_archive/table_S16_sanger_traces	.ab1 traces behind every call in table S16, with a manifest linking each to its row
-1	PROJ	ms_final5/results/02_screen_design/06_guide_array_table/table_S5_guide_array.tsv.gz	Table S5: one row per synthesised oligo, too large for a worksheet	table_S5_guide_array.tsv.gz
+1	PROJ	ms_final5/results/02_screen_design/06_guide_array_table/table_S5_guide_array.tsv.gz	Table S5: one row per guide in the 357,244-guide screen library	table_S5_guide_array.tsv.gz
 1	PROJ	ms_final5/results/12_replication/01_carbon_source_comparison/table_S13_variant_condition.tsv.gz	Table S13: per-variant glucose vs galactose comparison, too large for a worksheet	table_S13_variant_condition.tsv.gz
-1	PROJ	ms_final5/supplementary_tables.xlsx	The supplementary tables, S1-S16, one per tab (S5 and S13 ship beside it)	supplementary_tables.xlsx
+1	PROJ	ms_final5/supplementary_tables.xlsx	Supplementary tables S1-S17; the S5 and S13 tabs document the separate TSVs	supplementary_tables.xlsx
 
 # ---- tier 2: the inputs that rebuild the frozen tier ------------------------------
 # The six large model outputs. None can be cheaply regenerated: Evo2 alone was about
